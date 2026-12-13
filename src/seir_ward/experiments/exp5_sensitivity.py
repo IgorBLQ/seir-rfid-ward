@@ -6,6 +6,11 @@ range, each a Monte Carlo batch with the same seed. On the network the per-windo
 recalibrated at every point from R0 and the infectious period, as in the other experiments, so
 changing the infectious period at fixed R0 lowers the probability per window.
 
+The two-way ODE map covers R0 and the infectious period. The final size of the ODE depends on R0
+alone (final-size relation), so the map reports the peak prevalence and the day of the peak,
+which also depend on the infectious period. R0 stays above 1 over its documented range, so the
+epidemic threshold does not appear on the map.
+
 Run with ``uv run python -m seir_ward.experiments.exp5_sensitivity``.
 """
 
@@ -40,6 +45,7 @@ from seir_ward.parameters import Parameter
 NAME = "exp5"
 ODE_POINTS = 41
 NETWORK_POINTS = 5
+MAP_POINTS = 25
 ODE_STEP_DAYS = 0.1
 N_BOOTSTRAP = 2000
 SWEPT = {
@@ -132,13 +138,29 @@ def network_sweeps(network: TemporalNetwork, config: ExperimentConfig) -> pd.Dat
     return pd.DataFrame(rows)
 
 
+def ode_map(n: int, max_days: float) -> pd.DataFrame:
+    """ODE measures over R0 x infectious period, latent period at default."""
+    rows = []
+    for r0 in grid(parameters.R0, MAP_POINTS):
+        for infectious in grid(parameters.INFECTIOUS_PERIOD, MAP_POINTS):
+            values = defaults() | {"r0": float(r0), "infectious_days": float(infectious)}
+            rows.append(
+                {
+                    "r0": float(r0),
+                    "infectious_days": float(infectious),
+                    **ode_summary(values, n, max_days),
+                }
+            )
+    return pd.DataFrame(rows)
+
+
 def run(network: TemporalNetwork, config: ExperimentConfig) -> dict[str, pd.DataFrame]:
-    """Table ``oat``: one-at-a-time sweeps of the ODE and the network."""
+    """Tables ``oat`` (one-at-a-time sweeps, ODE and network) and ``ode_map``."""
     n = network.n_nodes
     oat = pd.concat(
         [ode_sweeps(n, config.max_days), network_sweeps(network, config)], ignore_index=True
     )
-    return {"oat": oat}
+    return {"oat": oat, "ode_map": ode_map(n, config.max_days)}
 
 
 def main(argv: list[str] | None = None) -> int:
