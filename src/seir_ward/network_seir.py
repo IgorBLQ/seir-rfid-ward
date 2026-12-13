@@ -19,6 +19,7 @@ case starts infectious at the beginning of ``start_window``.
 Simulation time is measured from the start of ``start_window``; results report it in days.
 """
 
+import math
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -26,6 +27,8 @@ import pandas as pd
 from numpy.typing import NDArray
 
 from seir_ward import parameters
+from seir_ward.data import RESOLUTION_S
+from seir_ward.network import TemporalNetwork
 
 SECONDS_PER_DAY = 86_400
 NO_INFECTOR = -1
@@ -107,4 +110,105 @@ def _counts_on_grid(
         e.astype(np.int64),
         i.astype(np.int64),
         r.astype(np.int64),
+    )
+
+
+def simulate(
+    network: TemporalNetwork,
+    params: NetworkSEIRParams,
+    index_case: int,
+    rng: np.random.Generator,
+    *,
+    max_days: float,
+    start_window: int = 0,
+    grid_step_days: float = 1 / 24,
+) -> NetworkSEIRResult:
+    """Run one epidemic started by ``index_case`` (a node index) at ``start_window``.
+
+    ``max_days`` bounds the simulated time.
+    Results are reproducible for a given state of ``rng``.
+    """
+    n = network.n_nodes
+    if not 0 <= index_case < n:
+        raise ValueError(f"index_case must be a node index in [0, {n}), got {index_case}")
+    if network.n_windows and not 0 <= start_window < network.n_windows:
+        raise ValueError(f"start_window must be in [0, {network.n_windows})")
+    if max_days <= 0:
+        raise ValueError(f"max_days must be positive, got {max_days}")
+
+    horizon = max_days * SECONDS_PER_DAY
+    exposed = [math.inf] * n
+    infectious = [math.inf] * n
+    removed = [math.inf] * n
+
+    events: list[tuple[float, int, int]] = []
+
+    def infect(person: int, at: float, infector: int, latent_s: float, infectious_s: float) -> None:
+        exposed[person] = at
+        infectious[person] = at + latent_s
+        removed[person] = at + latent_s + infectious_s
+        events.append((at, infector, person))
+
+    _, index_duration = draw_periods(rng, params, 1)
+    infect(index_case, 0.0, NO_INFECTOR, 0.0, float(index_duration[0]))
+    last_removal = removed[index_case]
+
+    n_windows = network.n_windows
+    times = network.window_times.tolist()
+    offsets = network.pair_offsets.tolist()
+    pair_i = network.pair_i.tolist()
+    pair_j = network.pair_j.tolist()
+    beta = params.beta_window
+    origin = times[start_window] - RESOLUTION_S if n_windows else 0
+
+    step = start_window
+    while n_windows:
+        window = step % n_windows
+        cycle = step // n_windows
+        window_start = times[window] + cycle * network.period - RESOLUTION_S - origin
+        if window_start >= last_removal or window_start >= horizon:
+            break
+        window_end = window_start + RESOLUTION_S
+        for k in range(offsets[window], offsets[window + 1]):
+            a, b = pair_i[k], pair_j[k]
+            for source, target in ((a, b), (b, a)):
+                if (
+                    exposed[target] == math.inf
+                    and infectious[source] <= window_start < removed[source]
+                    and rng.random() < beta
+                ):
+                    latent_s, infectious_s = draw_periods(rng, params, 1)
+                    infect(target, window_end, source, float(latent_s[0]), float(infectious_s[0]))
+                    last_removal = max(last_removal, removed[target])
+        step += 1
+
+    end = min(last_removal, horizon)
+    truncated = last_removal > horizon
+    grid_step = grid_step_days * SECONDS_PER_DAY
+    grid = np.arange(0.0, end + grid_step, grid_step)
+    exposed_a, infectious_a, removed_a = (np.array(x) for x in (exposed, infectious, removed))
+    s, e, i, r = _counts_on_grid(grid, exposed_a, infectious_a, removed_a)
+
+    ids = network.node_ids
+    event_frame = pd.DataFrame(
+        {
+            "time": [at / SECONDS_PER_DAY for at, _, _ in events],
+            "infector": [
+                int(ids[src]) if src != NO_INFECTOR else NO_INFECTOR for _, src, _ in events
+            ],
+            "infectee": [int(ids[dst]) for _, _, dst in events],
+        }
+    )
+    return NetworkSEIRResult(
+        times=grid / SECONDS_PER_DAY,
+        s=s,
+        e=e,
+        i=i,
+        r=r,
+        events=event_frame,
+        node_ids=ids.copy(),
+        exposed_at=exposed_a / SECONDS_PER_DAY,
+        infectious_at=infectious_a / SECONDS_PER_DAY,
+        removed_at=removed_a / SECONDS_PER_DAY,
+        truncated=bool(truncated),
     )
