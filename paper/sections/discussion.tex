@@ -1,2 +1,46 @@
-% Issue #18: no subheadings, as the journal asks.
-Discussion to be written.
+The detection threshold of the sensor changed the simulated outbreak more than any
+epidemiological parameter within its literature range. Ignoring contacts shorter than one
+minute removed 42\% of the contact windows and brought the reproduction number of the first
+generation of cases to about 1; ignoring contacts shorter than two minutes made large outbreaks
+nearly disappear. By contrast, varying $R_0$, the latent period or the infectious period across
+their ranges moved the mean network final size by less than three percentage points. Because
+most contacts in the ward are brief, a sensor tuned to report only sustained encounters would
+describe a ward in which influenza barely spreads, while the same transmission probability on
+the full data produces outbreaks in a quarter of introductions. The choice of what to count as
+a contact is therefore not a technical detail of data collection but a modelling assumption,
+and it should be reported and varied like any other parameter.
+
+The comparison with homogeneous mixing points in the same direction. Calibrated to the same
+$R_0$, the network model produced far fewer outbreaks than the ODE predicts, but those that took
+off peaked about four weeks earlier and over four times higher, consistent with transmission
+concentrating on the people with many contacts. This agrees with simulations on conference
+data, where a network that kept only who met whom failed to reproduce the epidemic
+size\cite{stehle2011}. In the ward, those people are staff: nurses and doctors caused three to four
+times more secondary cases per infection than patients, transmitted mostly within their own
+profession, and an outbreak was more than twice as likely when it started with a doctor or a
+nurse than with a patient. Patients rarely infected each other directly. A study of
+\emph{S. aureus} in a long-term care facility likewise found a higher risk of dissemination
+between patients through health care workers than through other patients\cite{obadia2015}.
+
+For infection control, the results suggest that contact data can guide vaccination: with
+10 doses for 75 people, choosing the people with the longest total contact time lowered the
+probability of a large outbreak from 27\% to 3\%, against 18\% when the same doses went to
+nurses. For sensor design, they suggest reporting contacts at the finest resolution the
+hardware allows and leaving the choice of threshold to the analysis, since a threshold applied
+in the device cannot be undone. The sensitivity of results to how contacts are defined has also
+been shown for co-presence data, where the performance of down-sampled data in simulations, including the choice of
+containment strategies, varied with the method and the context\cite{genois2018}.
+
+Our study has limitations. The data contain no signal strength, so we could only emulate a
+stricter detector, not a more sensitive one; contacts that the badges missed, at longer
+distances or without facing each other, cannot be recovered. The data cover one week in one
+ward, and we repeated it in a loop, which ignores changes in staffing and admissions; not every
+staff member and patient took part, visitors were excluded\cite{vanhems2013}, and contacts with
+people outside the study are absent, so transmission from outside the ward is not modelled.
+Only close-range face-to-face contact can transmit in our model: there is no transmission
+through surfaces or long-range aerosols. The latent and infectious periods were exponential,
+taken from studies of healthy adults rather than elderly patients\cite{carrat2008}, and the transmission
+probability was the same for every contact regardless of role or symptoms. The vaccine was
+assumed to give perfect protection, so the reductions are upper bounds. Within these limits,
+the code offers a reproducible way to ask how a detection setting translates into epidemic
+risk, and can be applied to any contact data in the same format.
