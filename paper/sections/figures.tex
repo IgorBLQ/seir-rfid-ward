@@ -17,3 +17,16 @@
   the probability. Each point summarises 1000 simulations.}
   \label{fig:threshold}
 \end{figure}
+
+\begin{figure}[p]
+  \centering
+  \includegraphics[width=\textwidth]{exp1_ode_vs_network}
+  \caption{\textbf{The real contact network produces rare but faster and sharper outbreaks than
+  homogeneous mixing with the same $R_0$.} Both models use $R_0 = 1.28$, a mean latent period
+  of 1~day and a mean infectious period of 4.8~days, and start from one infectious person among
+  75. (\textbf{a})~Share of the ward infectious over time: the ODE solution (black) and, for the
+  264 of 1000 network simulations that became large outbreaks (more than 10\% infected), the
+  median (blue line) and the central 95\% (band). (\textbf{b})~Distribution of the final size
+  of all 1000 network simulations; the dashed line marks the ODE final size.}
+  \label{fig:ode}
+\end{figure}
