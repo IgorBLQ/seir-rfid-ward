@@ -1,4 +1,4 @@
-"""Monte Carlo batches of network simulations and their summaries.
+"""Monte Carlo batches of network simulations, their summaries and the beta calibration.
 
 Every run gets its own random generator from ``numpy.random.SeedSequence(seed).spawn(n_runs)``,
 so a batch is reproducible from one seed and does not depend on how many processes run it.
@@ -7,6 +7,7 @@ start window from its own generator, which averages over who starts the outbreak
 time of day and day of the week it starts.
 """
 
+import math
 from collections.abc import Sequence
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
@@ -16,6 +17,7 @@ import pandas as pd
 
 from seir_ward.network import TemporalNetwork
 from seir_ward.network_seir import (
+    SECONDS_PER_DAY,
     NetworkSEIRParams,
     NetworkSEIRResult,
     simulate,
@@ -127,3 +129,28 @@ def describe(table: pd.DataFrame) -> pd.DataFrame:
     stats.loc["large_outbreak_probability"] = probability
     stats["n_runs"] = len(table)
     return stats
+
+
+def contact_rate_per_day(network: TemporalNetwork) -> float:
+    """Mean number of 20-second contact windows per person per day over the recording."""
+    days = network.period / SECONDS_PER_DAY
+    if days <= 0 or network.n_nodes == 0:
+        raise ValueError("the network has no recording period or no people")
+    return 2 * len(network.pair_i) / (network.n_nodes * days)
+
+
+def calibrate_beta_window(network: TemporalNetwork, r0: float, infectious_days: float) -> float:
+    """Per-window transmission probability matched to the mass-action ODE.
+
+    In the ODE a susceptible person is infected at rate ``beta I / N`` with
+    ``beta = r0 / infectious_days``. On the network the same person has, on average, ``c``
+    contact windows per day (``contact_rate_per_day``), a share ``I / N`` of them with
+    infectious people under random mixing, and each transmits with probability ``p``. Equating
+    the hazards, ``-ln(1 - p) c I / N = beta I / N``, gives ``p = 1 - exp(-beta / c)``.
+    The network keeps the measured contact rate but not random mixing, so its outbreak can
+    differ from the ODE: that difference is what experiment 1 measures.
+    """
+    if r0 < 0 or infectious_days <= 0:
+        raise ValueError("need r0 >= 0 and a positive infectious period")
+    beta = r0 / infectious_days
+    return -math.expm1(-beta / contact_rate_per_day(network))
