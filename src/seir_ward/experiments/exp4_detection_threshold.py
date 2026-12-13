@@ -21,11 +21,17 @@ Both are intervals from 2000 bootstrap resamples of whole runs.
 Run with ``uv run python -m seir_ward.experiments.exp4_detection_threshold``.
 """
 
-import numpy as np
+from collections.abc import Sequence
 
+import numpy as np
+import pandas as pd
+
+from seir_ward.montecarlo import bootstrap_mean
 from seir_ward.network import TemporalNetwork, degree_and_windows
+from seir_ward.network_seir import NO_INFECTOR
 
 NAME = "exp4"
+N_BOOTSTRAP = 2000
 
 
 def contacts_kept(baseline: TemporalNetwork, network: TemporalNetwork) -> dict[str, float]:
@@ -39,4 +45,41 @@ def contacts_kept(baseline: TemporalNetwork, network: TemporalNetwork) -> dict[s
         "pairs_kept": len(pairs) / len(baseline_pairs),
         "mean_degree": float(degree.mean()),
         "isolated_people": int((degree == 0).sum()),
+    }
+
+
+def generations(events: pd.DataFrame) -> tuple[int, int]:
+    """Size of the first generation (the secondary cases of the index case) and the number of
+    people the first generation infected, for one run."""
+    index = events.loc[events["infector"] == NO_INFECTOR, "infectee"]
+    if len(index) != 1:
+        raise ValueError("each run must have exactly one index case")
+    first = events.loc[events["infector"] == index.iloc[0], "infectee"]
+    return len(first), int(events["infector"].isin(first).sum())
+
+
+def effective_r(
+    events_by_run: Sequence[pd.DataFrame], n_bootstrap: int, rng: np.random.Generator
+) -> dict[str, float]:
+    """``R_index`` and ``R_gen1`` (see the module docstring) with 95 % bootstrap intervals."""
+    counts = np.array([generations(events) for events in events_by_run], dtype=float)
+    first_size, first_secondary = counts.T
+    low, high = bootstrap_mean(first_size, n_bootstrap, rng)
+    picks = rng.integers(0, len(counts), size=(n_bootstrap, len(counts)))
+    with np.errstate(invalid="ignore", divide="ignore"):
+        boot = first_secondary[picks].sum(axis=1) / first_size[picks].sum(axis=1)
+    finite = boot[np.isfinite(boot)]
+    total = float(first_size.sum())
+    gen1 = float(first_secondary.sum()) / total if total > 0 else float("nan")
+    gen1_low = gen1_high = float("nan")
+    if finite.size:
+        gen1_low, gen1_high = (float(q) for q in np.quantile(finite, [0.025, 0.975]))
+    return {
+        "r_index": float(first_size.mean()),
+        "r_index_q2.5": low,
+        "r_index_q97.5": high,
+        "r_gen1": gen1,
+        "r_gen1_q2.5": gen1_low,
+        "r_gen1_q97.5": gen1_high,
+        "first_generation_cases": int(total),
     }
