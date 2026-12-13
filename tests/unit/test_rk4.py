@@ -1,0 +1,94 @@
+"""Tests for the hand-written Runge-Kutta integrator in seir_ward.rk4."""
+
+import math
+
+import numpy as np
+import pytest
+
+from seir_ward.rk4 import FloatArray, integrate, rk4_step
+
+DECAY_RATE = 0.7
+
+
+def decay(t: float, y: FloatArray) -> FloatArray:
+    """y' = -k y, solution y0 exp(-k t)."""
+    return -DECAY_RATE * y
+
+
+def oscillator(t: float, y: FloatArray) -> FloatArray:
+    """x'' = -x as (x, v); with x(0) = 1, v(0) = 0 the solution is (cos t, -sin t)."""
+    return np.array([y[1], -y[0]])
+
+
+def test_single_step_matches_taylor_series() -> None:
+    h = 0.1
+    y = rk4_step(decay, 0.0, np.array([1.0]), h)
+
+    # For a linear ODE one RK4 step equals the Taylor series of exp(-k h) up to order 4.
+    z = -DECAY_RATE * h
+    assert y[0] == pytest.approx(1 + z + z**2 / 2 + z**3 / 6 + z**4 / 24, rel=1e-14)
+
+
+def test_exponential_decay_matches_analytical_solution() -> None:
+    times, states = integrate(decay, 2.0, 0.0, 5.0, 0.1)
+
+    exact = 2.0 * np.exp(-DECAY_RATE * times)
+    assert np.max(np.abs(states[:, 0] - exact)) < 1e-6
+
+
+def test_harmonic_oscillator_matches_analytical_solution() -> None:
+    times, states = integrate(oscillator, [1.0, 0.0], 0.0, 2 * math.pi, 0.01)
+
+    assert np.allclose(states[:, 0], np.cos(times), atol=1e-9)
+    assert np.allclose(states[:, 1], -np.sin(times), atol=1e-9)
+
+
+def test_output_shapes_and_grid() -> None:
+    times, states = integrate(oscillator, [1.0, 0.0], 0.0, 1.0, 0.1)
+
+    assert times.shape == (11,)
+    assert states.shape == (11, 2)
+    assert times[0] == 0.0
+    assert times[-1] == 1.0
+    assert np.allclose(np.diff(times), 0.1)
+
+
+def test_last_step_is_shortened_to_end_at_t1() -> None:
+    times, states = integrate(decay, 1.0, 0.0, 1.05, 0.1)
+
+    assert len(times) == 12
+    assert times[-1] == 1.05
+    assert times[-1] - times[-2] == pytest.approx(0.05)
+    assert states[-1, 0] == pytest.approx(math.exp(-DECAY_RATE * 1.05), rel=1e-6)
+
+
+def test_equal_start_and_end_returns_initial_state() -> None:
+    times, states = integrate(decay, 3.0, 2.0, 2.0, 0.1)
+
+    assert times.tolist() == [2.0]
+    assert states.tolist() == [[3.0]]
+
+
+def test_does_not_modify_initial_state() -> None:
+    y0 = np.array([1.0, 0.0])
+    integrate(oscillator, y0, 0.0, 1.0, 0.1)
+
+    assert y0.tolist() == [1.0, 0.0]
+
+
+@pytest.mark.parametrize(
+    ("y0", "t0", "t1", "h", "message"),
+    [
+        (1.0, 0.0, 1.0, 0.0, "positive"),
+        (1.0, 0.0, 1.0, -0.1, "positive"),
+        (1.0, 1.0, 0.0, 0.1, "before"),
+        (1.0, 0.0, math.inf, 0.1, "finite"),
+        (math.nan, 0.0, 1.0, 0.1, "finite"),
+        ([[1.0, 2.0]], 0.0, 1.0, 0.1, "one-dimensional"),
+    ],
+)
+def test_invalid_input_raises(
+    y0: float | list[list[float]], t0: float, t1: float, h: float, message: str
+) -> None:
+    with pytest.raises(ValueError, match=message):
+        integrate(decay, y0, t0, t1, h)  # type: ignore[arg-type]
