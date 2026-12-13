@@ -11,6 +11,7 @@ from seir_ward.network import (
     DETECTION_THRESHOLDS_S,
     TemporalNetwork,
     contact_episodes,
+    degree_and_windows,
     filter_by_min_duration,
     summary_stats,
 )
@@ -196,3 +197,27 @@ def test_summary_counts_people_without_contacts(contacts: pd.DataFrame) -> None:
     assert stats.degree.to_dict() == {node: (1 if node in (201, 301) else 0) for node in roles}
     assert stats.strength[201] == 120
     assert sum(stats.nodes_per_role.values()) == 8
+
+
+def test_degree_and_windows_match_the_fixture_table(contacts: pd.DataFrame) -> None:
+    network = TemporalNetwork.from_contacts(contacts)
+    degree, windows = degree_and_windows(network)
+
+    by_id = dict(
+        zip(
+            network.node_ids.tolist(),
+            zip(degree.tolist(), windows.tolist(), strict=True),
+            strict=True,
+        )
+    )
+    # Strength in the fixture README is in seconds; windows are 20 s each.
+    assert by_id == {
+        101: (2, 5),
+        102: (3, 6),
+        103: (2, 5),
+        201: (2, 8),
+        301: (1, 6),
+        401: (2, 4),
+        402: (3, 7),
+        403: (1, 1),
+    }

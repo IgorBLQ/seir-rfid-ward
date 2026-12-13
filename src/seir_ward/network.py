@@ -191,3 +191,14 @@ def summary_stats(contacts: pd.DataFrame, roles: dict[int, str] | None = None) -
         degree=degree.rename("degree"),
         strength=strength.rename("strength"),
     )
+
+
+def degree_and_windows(
+    network: TemporalNetwork,
+) -> tuple[NDArray[np.int64], NDArray[np.int64]]:
+    """Distinct partners and contact windows of every person of ``network``, in node order."""
+    n = network.n_nodes
+    pairs = np.unique(np.column_stack([network.pair_i, network.pair_j]), axis=0)
+    degree = np.bincount(pairs.ravel(), minlength=n).astype(np.int64)
+    windows = np.bincount(network.pair_i, minlength=n) + np.bincount(network.pair_j, minlength=n)
+    return degree, windows.astype(np.int64)

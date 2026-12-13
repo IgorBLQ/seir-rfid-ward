@@ -39,7 +39,7 @@ from seir_ward.experiments.common import (
     results_dir,
 )
 from seir_ward.montecarlo import run_monte_carlo, summarise, wilson_interval
-from seir_ward.network import TemporalNetwork
+from seir_ward.network import TemporalNetwork, degree_and_windows
 from seir_ward.plotting import ROLE_COLORS, paper_figure, save_figure, use_paper_style
 
 NAME = "exp3"
@@ -56,17 +56,6 @@ STRATEGY_COLORS = {
     "degree": "#E69F00",
     "strength": "#000000",
 }
-
-
-def degree_and_strength(
-    network: TemporalNetwork,
-) -> tuple[NDArray[np.int64], NDArray[np.int64]]:
-    """Distinct partners and contact windows of every person, in node order."""
-    n = network.n_nodes
-    pairs = np.unique(np.column_stack([network.pair_i, network.pair_j]), axis=0)
-    degree = np.bincount(pairs.ravel(), minlength=n).astype(np.int64)
-    windows = np.bincount(network.pair_i, minlength=n) + np.bincount(network.pair_j, minlength=n)
-    return degree, windows.astype(np.int64)
 
 
 def _check(network: TemporalNetwork, k: int) -> None:
@@ -101,13 +90,13 @@ def choose_nurses(network: TemporalNetwork, k: int, rng: np.random.Generator) ->
 def choose_degree(network: TemporalNetwork, k: int, rng: np.random.Generator) -> frozenset[int]:
     """The ``k`` people with the most distinct contacts."""
     _check(network, k)
-    return _top(degree_and_strength(network)[0], k, rng)
+    return _top(degree_and_windows(network)[0], k, rng)
 
 
 def choose_strength(network: TemporalNetwork, k: int, rng: np.random.Generator) -> frozenset[int]:
     """The ``k`` people with the longest total contact time."""
     _check(network, k)
-    return _top(degree_and_strength(network)[1], k, rng)
+    return _top(degree_and_windows(network)[1], k, rng)
 
 
 STRATEGIES: dict[str, Strategy] = {
