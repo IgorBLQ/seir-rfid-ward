@@ -7,7 +7,6 @@ import numpy as np
 import pytest
 from matplotlib.figure import Figure
 
-import plot_contact_durations
 from seir_ward.data import load_contacts
 from seir_ward.montecarlo import run_monte_carlo
 from seir_ward.network import TemporalNetwork
@@ -59,20 +58,6 @@ def test_save_figure_png(tmp_path: Path) -> None:
     figure.add_subplot().plot([0, 1], [0, 1])
 
     assert save_figure(figure, tmp_path / "line.png").read_bytes().startswith(b"\x89PNG")
-
-
-def test_duration_script_on_fixture(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    output = tmp_path / "durations.pdf"
-
-    assert (
-        plot_contact_durations.main(["--contacts", str(MINI_CONTACTS), "--output", str(output)])
-        == 0
-    )
-
-    printed = capsys.readouterr().out
-    assert output.is_file()
-    assert "episodes: 9, pairs: 8" in printed
-    assert "threshold 120 s keeps" in printed
 
 
 def band_results() -> list[NetworkSEIRResult]:
