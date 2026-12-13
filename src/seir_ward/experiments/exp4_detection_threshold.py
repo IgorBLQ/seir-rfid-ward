@@ -21,12 +21,23 @@ Both are intervals from 2000 bootstrap resamples of whole runs.
 Run with ``uv run python -m seir_ward.experiments.exp4_detection_threshold``.
 """
 
+import argparse
+import sys
 from collections.abc import Sequence
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-from seir_ward.montecarlo import bootstrap_mean
+from seir_ward.data import DEFAULT_CONTACTS_PATH
+from seir_ward.experiments.common import (
+    RESULTS_ROOT,
+    ExperimentConfig,
+    calibrated_params,
+    load_network,
+    results_dir,
+)
+from seir_ward.montecarlo import bootstrap_mean, run_monte_carlo, summarise, wilson_interval
 from seir_ward.network import TemporalNetwork, degree_and_windows
 from seir_ward.network_seir import NO_INFECTOR
 
@@ -83,3 +94,71 @@ def effective_r(
         "r_gen1_q97.5": gen1_high,
         "first_generation_cases": int(total),
     }
+
+
+def run(network: TemporalNetwork, config: ExperimentConfig) -> dict[str, pd.DataFrame]:
+    """One row per threshold of ``config``: contacts kept, outbreak measures and effective R.
+
+    ``network`` is the baseline with every contact; each threshold filters it. Every threshold
+    uses the probability calibrated on the baseline and the same Monte Carlo seed.
+    """
+    params = calibrated_params(network)
+    rng = np.random.default_rng(config.seed)
+    rows = []
+    for threshold in config.thresholds_s:
+        filtered = network.with_min_duration(threshold)
+        results = run_monte_carlo(
+            filtered,
+            params,
+            config.n_runs,
+            config.seed,
+            max_days=config.max_days,
+            workers=config.workers,
+        )
+        table = summarise(results)
+        sizes = table["final_size"].to_numpy(dtype=float)
+        size_low, size_high = bootstrap_mean(sizes, N_BOOTSTRAP, rng)
+        large = int(table["large_outbreak"].sum())
+        large_low, large_high = wilson_interval(large, len(table))
+        rows.append(
+            {
+                "threshold_s": threshold,
+                **contacts_kept(network, filtered),
+                "beta_window": params.beta_window,
+                "final_size_mean": float(sizes.mean()),
+                "final_size_q2.5": size_low,
+                "final_size_q97.5": size_high,
+                "large_outbreak_probability": large / len(table),
+                "large_q2.5": large_low,
+                "large_q97.5": large_high,
+                "peak_prevalence_mean": float(table["peak_prevalence"].mean()),
+                "peak_time_large_median": float(
+                    table.loc[table["large_outbreak"], "peak_time"].median()
+                )
+                if large
+                else np.nan,
+                **effective_r([result.events for result in results], N_BOOTSTRAP, rng),
+                "n_runs": len(table),
+            }
+        )
+    return {"threshold": pd.DataFrame(rows)}
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Experiment 4: detection threshold")
+    parser.add_argument("--contacts", type=Path, default=DEFAULT_CONTACTS_PATH)
+    parser.add_argument("--results-root", type=Path, default=RESULTS_ROOT)
+    parser.add_argument("--fast", action="store_true", help="few runs, for checks")
+    args = parser.parse_args(argv)
+
+    config = ExperimentConfig.FAST if args.fast else ExperimentConfig.FULL
+    table = run(load_network(path=args.contacts), config)["threshold"]
+    out = results_dir(NAME, args.results_root)
+    table.to_csv(out / "threshold.csv", index=False, float_format="%.6g")
+    print(table.round(4).to_string(index=False))
+    print(f"table: {out}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
