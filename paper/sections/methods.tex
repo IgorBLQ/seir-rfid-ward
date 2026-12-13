@@ -64,3 +64,49 @@ $h = 0.1$ day. The solver reproduces analytical solutions; halving $h$ on a harm
 divides the error by about 16, an observed order of 3.87--3.97 for $h$ from 0.2 to 0.025; and
 its trajectories agree with the adaptive solver of SciPy\cite{virtanen2020}. The model also
 conserves $S + E + I + R = N$ at every step.
+
+\subsection*{Stochastic model on the temporal network}
+
+The network model follows every person through the recorded contacts. In each 20-second window,
+every contact between a person who is infectious at the start of the window and a susceptible
+person transmits independently with probability $p$, and the newly infected person becomes
+exposed at the end of the window. Latent and infectious durations are drawn at infection from
+exponential distributions with means $D_E$ and $D_I$, as in the ODE. Each run starts from one
+infectious index case, chosen at random among people who are not vaccinated, at the start of a
+randomly chosen window, so that results average over the time of day and the day of the week.
+Because the recording lasts 4.02 days, it is replayed in a loop. A run stops when nobody is
+exposed or infectious, or after 365 days. Vaccinated people start in $R$.
+
+\subsection*{Calibration}
+
+Both models use the same $R_0$ and periods (Table~\ref{tab:parameters}). The probability $p$ is
+chosen so that a susceptible person faces, on average, the same force of infection as in the
+ODE. With $W$ contact windows over a recording of $T$ days, each person has on average
+$c = 2W/(NT) \approx 215$ contact windows per day; under random mixing a share $I/N$ of them
+involve an infectious person, and equating the hazards,
+$-\ln(1 - p)\, c\, I/N = \beta I/N$, gives $p = 1 - e^{-\beta/c} \approx 1.24 \times 10^{-3}$.
+The network keeps the measured contact rate but not random mixing, so the two models can
+differ only through who meets whom and when.
+
+\begin{table}[ht]
+  \centering
+  \caption{\textbf{Epidemiological parameters.} Latent and infectious periods are treated as
+  exponentially distributed with the given means.}
+  \label{tab:parameters}
+  \begin{tabular}{llll}
+    \toprule
+    Parameter & Default & Range & Source \\
+    \midrule
+    Latent period $D_E$ (days) & 1 & 0.5--1.4 & refs~\cite{carrat2008,lessler2009} \\
+    Infectious period $D_I$ (days) & 4.8 & 4.31--5.29 & ref.~\cite{carrat2008} \\
+    Basic reproduction number $R_0$ & 1.28 & 1.19--1.37 & ref.~\cite{biggerstaff2014} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+No source reports the latent period directly; its default is the end of the window in which
+viral shedding starts after inoculation\cite{carrat2008}, and its range goes from the start of
+that window to the median incubation period of influenza~A\cite{lessler2009}. The infectious
+period is the mean duration of viral shedding with its 95\% confidence
+interval\cite{carrat2008}, and $R_0$ is the median for seasonal influenza with its interquartile
+range\cite{biggerstaff2014}.
