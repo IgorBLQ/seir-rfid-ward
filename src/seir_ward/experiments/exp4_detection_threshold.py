@@ -31,15 +31,18 @@ import pandas as pd
 
 from seir_ward.data import DEFAULT_CONTACTS_PATH
 from seir_ward.experiments.common import (
+    FIGURES_ROOT,
     RESULTS_ROOT,
     ExperimentConfig,
     calibrated_params,
+    figures_dir,
     load_network,
     results_dir,
 )
 from seir_ward.montecarlo import bootstrap_mean, run_monte_carlo, summarise, wilson_interval
 from seir_ward.network import TemporalNetwork, degree_and_windows
 from seir_ward.network_seir import NO_INFECTOR
+from seir_ward.plotting import NETWORK_COLOR, ODE_COLOR, paper_figure, save_figure, use_paper_style
 
 NAME = "exp4"
 N_BOOTSTRAP = 2000
@@ -144,10 +147,81 @@ def run(network: TemporalNetwork, config: ExperimentConfig) -> dict[str, pd.Data
     return {"threshold": pd.DataFrame(rows)}
 
 
+def plot(table: pd.DataFrame, path: Path) -> Path:
+    """a: contacts kept, b: effective R and c: outbreak size against the threshold."""
+    use_paper_style()
+    figure = paper_figure(columns=2, height_in=2.2)
+    figure.set_layout_engine("constrained")
+    kept_ax, r_ax, size_ax = figure.subplots(1, 3)
+    x = table["threshold_s"]
+
+    kept_ax.plot(
+        x,
+        table["windows_kept"],
+        color=NETWORK_COLOR,
+        marker="o",
+        markersize=3,
+        label="Contact windows",
+    )
+    kept_ax.plot(x, table["pairs_kept"], color=ODE_COLOR, marker="s", markersize=3, label="Pairs")
+    kept_ax.set_ylabel("Share kept")
+    kept_ax.legend()
+
+    for column, color, marker, label in (
+        ("r_index", NETWORK_COLOR, "o", "Index case"),
+        ("r_gen1", ODE_COLOR, "s", "First generation"),
+    ):
+        r_ax.fill_between(
+            x,
+            table[f"{column}_q2.5"],
+            table[f"{column}_q97.5"],
+            color=color,
+            alpha=0.2,
+            linewidth=0,
+        )
+        r_ax.plot(x, table[column], color=color, marker=marker, markersize=3, label=label)
+    r_ax.axhline(1, color="grey", linewidth=0.8, linestyle=":")
+    r_ax.set_ylabel("Effective R")
+    r_ax.legend(loc="lower left")
+
+    for mean, low, high, color, marker, label in (
+        (
+            "final_size_mean",
+            "final_size_q2.5",
+            "final_size_q97.5",
+            NETWORK_COLOR,
+            "o",
+            "Mean final size",
+        ),
+        (
+            "large_outbreak_probability",
+            "large_q2.5",
+            "large_q97.5",
+            ODE_COLOR,
+            "s",
+            "Large outbreak",
+        ),
+    ):
+        size_ax.fill_between(x, table[low], table[high], color=color, alpha=0.2, linewidth=0)
+        size_ax.plot(x, table[mean], color=color, marker=marker, markersize=3, label=label)
+    size_ax.set_ylabel("Share or probability")
+    size_ax.legend()
+
+    for ax, letter in zip((kept_ax, r_ax, size_ax), "abc", strict=True):
+        ax.set_xscale("log")
+        ax.set_xticks(list(x), [str(t) for t in x])
+        ax.minorticks_off()
+        ax.set_xlabel("Detection threshold (s)")
+        ax.set_ylim(bottom=0)
+        ax.set_title(letter, loc="left", fontweight="bold")
+    return save_figure(figure, path)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Experiment 4: detection threshold")
     parser.add_argument("--contacts", type=Path, default=DEFAULT_CONTACTS_PATH)
     parser.add_argument("--results-root", type=Path, default=RESULTS_ROOT)
+    parser.add_argument("--figures-root", type=Path, default=FIGURES_ROOT)
     parser.add_argument("--fast", action="store_true", help="few runs, for checks")
     args = parser.parse_args(argv)
 
@@ -155,8 +229,9 @@ def main(argv: list[str] | None = None) -> int:
     table = run(load_network(path=args.contacts), config)["threshold"]
     out = results_dir(NAME, args.results_root)
     table.to_csv(out / "threshold.csv", index=False, float_format="%.6g")
+    figure = plot(table, figures_dir(args.figures_root) / "exp4_threshold.pdf")
     print(table.round(4).to_string(index=False))
-    print(f"table: {out}")
+    print(f"table: {out}\nfigure: {figure}")
     return 0
 
 
