@@ -82,3 +82,46 @@ def test_blank_lines_are_ignored(tmp_path: Path) -> None:
 
 def test_accepts_str_path() -> None:
     assert len(load_contacts(str(MINI_CONTACTS))) == 21
+
+
+@pytest.mark.parametrize(
+    ("line", "message"),
+    [
+        ("20\t1\t2\tNUR", "expected 5 fields"),
+        ("20\t1\tx\tNUR\tPAT", "must be integers"),
+        ("30\t1\t2\tNUR\tPAT", "multiple of 20"),
+        ("0\t1\t2\tNUR\tPAT", "multiple of 20"),
+        ("20\t1\t1\tNUR\tNUR", "itself"),
+        ("20\t1\t2\tNUR\tDOC", "unknown role"),
+    ],
+)
+def test_malformed_line_raises_with_line_number(tmp_path: Path, line: str, message: str) -> None:
+    path = write(tmp_path, "20\t1\t2\tNUR\tPAT", line)
+
+    with pytest.raises(ValueError, match=message) as error:
+        load_contacts(path)
+    assert "line 2" in str(error.value)
+
+
+def test_person_with_two_roles_raises(tmp_path: Path) -> None:
+    path = write(tmp_path, "20\t1\t2\tNUR\tPAT", "40\t1\t3\tMED\tPAT")
+
+    with pytest.raises(ValueError, match="person 1 has role MED but was NUR"):
+        load_contacts(path)
+
+
+def test_repeated_contact_raises(tmp_path: Path) -> None:
+    path = write(tmp_path, "20\t1\t2\tNUR\tPAT", "20\t2\t1\tPAT\tNUR")
+
+    with pytest.raises(ValueError, match="repeated"):
+        load_contacts(path)
+
+
+def test_empty_file_raises(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="no contacts"):
+        load_contacts(write(tmp_path, ""))
+
+
+def test_missing_file_points_to_make_data(tmp_path: Path) -> None:
+    with pytest.raises(FileNotFoundError, match="make data"):
+        load_contacts(tmp_path / "absent.dat")
