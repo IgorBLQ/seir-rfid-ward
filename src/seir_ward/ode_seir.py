@@ -23,7 +23,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from seir_ward import parameters
-from seir_ward.rk4 import FloatArray
+from seir_ward.rk4 import FloatArray, integrate
 
 
 @dataclass(frozen=True)
@@ -58,6 +58,18 @@ class SEIRParams:
         )
 
 
+@dataclass(frozen=True)
+class SEIRTrajectory:
+    """Solution of the SEIR model: the four compartments (people) at each time (days)."""
+
+    times: FloatArray
+    s: FloatArray
+    e: FloatArray
+    i: FloatArray
+    r: FloatArray
+    n: float
+
+
 def seir_rhs(t: float, y: FloatArray, params: SEIRParams, n: float) -> FloatArray:
     """Right-hand side of the SEIR equations for the state ``y = (S, E, I, R)``."""
     s, e, i, _ = y
@@ -66,4 +78,28 @@ def seir_rhs(t: float, y: FloatArray, params: SEIRParams, n: float) -> FloatArra
     recovery = params.gamma * i
     return np.array(
         [-infection, infection - becoming_infectious, becoming_infectious - recovery, recovery]
+    )
+
+
+def simulate_seir(
+    params: SEIRParams,
+    n: float,
+    *,
+    e0: float = 0.0,
+    i0: float = 1.0,
+    days: float = 365.0,
+    h: float = 0.1,
+) -> SEIRTrajectory:
+    """Integrate the SEIR model from ``S = n - e0 - i0`` over ``days`` with RK4 step ``h``."""
+    if n <= 0:
+        raise ValueError(f"population size must be positive, got {n}")
+    if e0 < 0 or i0 < 0 or e0 + i0 > n:
+        raise ValueError(f"need 0 <= e0, i0 and e0 + i0 <= n, got e0={e0}, i0={i0}, n={n}")
+
+    def rhs(t: float, y: FloatArray) -> FloatArray:
+        return seir_rhs(t, y, params, n)
+
+    times, states = integrate(rhs, [n - e0 - i0, e0, i0, 0.0], 0.0, days, h)
+    return SEIRTrajectory(
+        times=times, s=states[:, 0], e=states[:, 1], i=states[:, 2], r=states[:, 3], n=n
     )
