@@ -1,61 +1,85 @@
 \subsection*{Contact structure and the detection threshold}
 
-Contacts in the ward are brief: the median of the 14{,}037 episodes lasts a single 20-second
-window,
-and each person has on average 215 contact windows per day with 30.4 distinct partners over the
-recording. Raising the detection threshold therefore removes a large share of the network
-(Fig.~\ref{fig:threshold}a). Discarding episodes shorter than 40, 60, 120 and 300~s keeps
-75.8\%, 58.3\%, 31.9\% and 10.5\% of the contact windows; the mean number of partners falls
-from 30.4 to 22.1, 16.2, 8.3 and 1.9, and at 300~s 30 of the 75 people have no contact left.
+\begin{figure}[tb]
+  \centering
+  \includegraphics[width=\textwidth]{exp4_threshold}
+  \caption{\textbf{Effect of the contact-detection threshold.} The transmission probability was
+  calibrated on the full network ($R_0 = 1.28$) and kept fixed. (\textbf{a})~Share of contact
+  windows and pairs kept. (\textbf{b})~$R_\text{index}$ and $R_\text{gen1}$; dotted line at 1.
+  (\textbf{c})~Mean final size and probability of a large outbreak (more than 10\% infected).
+  1000 simulations per threshold; bands are 95\% bootstrap (b, mean size) or Wilson intervals.}
+  \label{fig:threshold}
+\end{figure}
 
-With the transmission probability fixed, the effective reproduction number fell with the
-threshold (Fig.~\ref{fig:threshold}b). The index case infected on average
-$R_\text{index} = 1.00$ (95\% interval 0.90--1.10) people at 20~s, 0.79 (0.71--0.88) at 40~s,
-0.63 (0.55--0.71) at 60~s, 0.34 (0.29--0.38) at 120~s and 0.11 (0.09--0.14) at 300~s. The first
-generation of cases spread more than the index case, with $R_\text{gen1} = 1.47$ (1.34--1.60) at
-20~s; it dropped to 1.14 (1.02--1.27) at 40~s and to 0.99 (0.88--1.13) at 60~s, where its
-interval contains 1, and to 0.54 (0.44--0.66) and 0.16 (0.09--0.24) at 120 and 300~s. The
-probability of a large outbreak followed: 26.4\% (23.8--29.2\%) at 20~s, 19.7\% at 40~s,
-13.7\% at 60~s, 3.3\% (2.4--4.6\%) at 120~s and none of 1000 simulations at 300~s
-(Fig.~\ref{fig:threshold}c). The mean final size fell from 11.6\% (10.5--12.7\%) of the ward to
-4.8\% at 60~s and 1.5\% at 300~s, close to the index case alone (1/75 = 1.3\%).
+Contacts in the ward are brief: the median episode lasts a single 20-second window, and each
+person has on average 215 contact windows per day with 30.4 distinct partners. Discarding
+episodes shorter than 40, 60, 120 and 300~s keeps 75.8\%, 58.3\%, 31.9\% and 10.5\% of the
+windows; the mean number of partners falls to 22.1, 16.2, 8.3 and 1.9, and at 300~s 30 of the
+75 people have no contact left (Fig.~\ref{fig:threshold}a).
+
+With the transmission probability fixed, $R_\text{index}$ fell from 1.00 (95\% interval
+0.90--1.10) at 20~s to 0.63 (0.55--0.71) at 60~s and 0.11 (0.09--0.14) at 300~s, and
+$R_\text{gen1}$ from 1.47 (1.34--1.60) to 1.14 (1.02--1.27) at 40~s, 0.99 (0.88--1.13) at 60~s and
+0.54 (0.44--0.66) at 120~s (Fig.~\ref{fig:threshold}b). The probability of a large outbreak went
+from 26.4\% (23.8--29.2\%) to 19.7\%, 13.7\% and 3.3\% (2.4--4.6\%) at 40, 60 and 120~s, and no
+simulation produced one at 300~s; the mean final size fell from 11.6\% of the ward to 1.5\%,
+close to the index case alone (Fig.~\ref{fig:threshold}c).
 
 \subsection*{Network versus homogeneous mixing}
 
-With the same $R_0$ and periods, the ODE predicts that 43.4\% of the ward is eventually
-infected, with a peak of 3.0\% infectious on day 40.9 (Fig.~\ref{fig:ode}). On the network,
-most introductions died out: the median final size over 1000 simulations was the index case
-alone, the mean was 11.6\%, and 26.4\% of simulations became large outbreaks
-(Fig.~\ref{fig:ode}b). The large outbreaks reached a median final size of 40.0\% (95\% range
-13.3--59.2\%), similar to the ODE, but peaked much earlier and higher: median peak prevalence
-13.3\% (5.3--22.7\%) on day 13.8 (4.3--32.9) (Fig.~\ref{fig:ode}a).
+\begin{figure}[tb]
+  \centering
+  \includegraphics[width=\textwidth]{exp1_ode_vs_network}
+  \caption{\textbf{Network model versus homogeneous mixing with the same $R_0$.}
+  (\textbf{a})~Share of the ward infectious: ODE (black) and the median and central 95\% of the
+  264 large outbreaks among 1000 network simulations (blue). (\textbf{b})~Final sizes of the
+  1000 network simulations; dashed line: ODE.}
+  \label{fig:ode}
+\end{figure}
+
+The ODE predicts that 43.4\% of the ward is infected, with a peak of 3.0\% infectious on day
+40.9. On the network most introductions died out (median final size: the index case alone;
+mean 11.6\%), and 26.4\% became large outbreaks (Fig.~\ref{fig:ode}). These reached a median
+final size of 40.0\% (95\% range 13.3--59.2\%) but peaked earlier and higher: 13.3\%
+(5.3--22.7\%) infectious on day 13.8 (4.3--32.9).
 
 \subsection*{Transmission by role}
 
-Nurses caused 1.22 (1.19--1.25) secondary cases per infected nurse and doctors 0.99
-(0.94--1.04), against 0.56 (0.50--0.62) for administrative staff and 0.29 (0.27--0.32) for
-patients (Fig.~\ref{fig:roles}a). Nurses and doctors infected mostly people of their own profession: an
-infected nurse infected on average 0.69 other nurses and 0.34 patients, an infected doctor 0.65 doctors,
-while an infected patient infected 0.02 other patients and 0.20 nurses. The role of the index
-case changed the risk of a large outbreak by a factor of more than two: 39.6\% (36.6--42.7\%)
-for a doctor, 36.1\% (33.2--39.1\%) for a nurse, 20.0\% (17.6--22.6\%) for an administrative
-worker and 14.9\% (12.8--17.2\%) for a patient (Fig.~\ref{fig:roles}b).
+\begin{figure}[tb]
+  \centering
+  \includegraphics[width=\textwidth]{exp2_index_role}
+  \caption{\textbf{Transmission by professional role.} (\textbf{a})~Secondary cases per infected
+  person by role of the infector (1000 simulations; 95\% bootstrap intervals).
+  (\textbf{b})~Probability of a large outbreak by role of the index case (1000 simulations per
+  role; 95\% Wilson intervals). NUR, nurses; MED, doctors; ADM, administration; PAT, patients.}
+  \label{fig:roles}
+\end{figure}
 
-\subsection*{Vaccination with a fixed number of doses}
+Nurses caused 1.22 (1.19--1.25) secondary cases per infection and doctors 0.99 (0.94--1.04),
+against 0.56 (0.50--0.62) for administrative staff and 0.29 (0.27--0.32) for patients
+(Fig.~\ref{fig:roles}a). An infected nurse infected on average 0.69 nurses and 0.34 patients and
+a doctor 0.65 doctors, whereas a patient infected 0.02 patients and 0.20 nurses. A large outbreak
+followed 39.6\% (36.6--42.7\%) of introductions by a doctor, 36.1\% (33.2--39.1\%) by a nurse,
+20.0\% (17.6--22.6\%) by an administrative worker and 14.9\% (12.8--17.2\%) by a patient
+(Fig.~\ref{fig:roles}b).
+
+\subsection*{Vaccination and parameter sensitivity}
+
+\begin{figure}[tb]
+  \centering
+  \includegraphics[width=\textwidth]{exp3_vaccination}
+  \caption{\textbf{Vaccination with a fixed number of doses.} (\textbf{a})~Mean final size and
+  (\textbf{b})~probability of a large outbreak when doses go to nurses or people at random, or
+  to the people with the most partners (degree) or the longest contact time (strength),
+  assuming full protection. 1000 simulations per point; 95\% bootstrap or Wilson intervals.}
+  \label{fig:vaccination}
+\end{figure}
 
 Without vaccination the mean final size was 11.4\% and the probability of a large outbreak
-27.3\%. With 10 doses, giving them to the people with the longest total contact time lowered
-these to 2.3\% and 2.6\%, and to the people with the most partners to 2.6\% and 4.8\%; the same
-10 doses given to nurses gave 6.1\% and 18.0\%, and at random 8.1\% and 22.8\%
-(Fig.~\ref{fig:vaccination}). With 20 doses, targeting by contact time left 1.7\% mean final
-size and a 0.1\% probability of a large outbreak, against 4.1\% and 12.8\% when nurses were
-vaccinated.
-
-\subsection*{Sensitivity to the epidemiological parameters}
-
-Across the range of $R_0$ (1.19--1.37), the ODE final size went from 34.8\% to 50.8\% and the
-mean network final size from 10.7\% (9.7--11.8\%) to 13.0\% (11.9--14.2\%), with the probability
-of a large outbreak between 25.4\% and 29.0\% (Fig.~\ref{fig:sensitivity}). The latent and
-infectious periods do not change the ODE final size, which depends on $R_0$ alone, and moved
-the mean network final size only between 11.3\% and 11.8\%, with overlapping bootstrap intervals; in
-the ODE they shifted the day of the peak between 36.9 and 44.3.
+27.3\%. Ten doses lowered these to 2.3\% and 2.6\% when given by contact time, 2.6\% and 4.8\% by
+number of partners, 6.1\% and 18.0\% to nurses, and 8.1\% and 22.8\% at random
+(Fig.~\ref{fig:vaccination}); with 20 doses, targeting by contact time left a 0.1\% probability
+of a large outbreak, against 12.8\% for nurses. Across the range of $R_0$ the ODE final size
+went from 34.8\% to 50.8\%, but the mean network final size only from 10.7\% (9.7--11.8\%) to
+13.0\% (11.9--14.2\%); the latent and infectious periods left the ODE final size unchanged and
+moved the network one between 11.3\% and 11.8\%.

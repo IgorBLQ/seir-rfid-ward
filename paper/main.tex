@@ -1,12 +1,13 @@
 % Article prepared following the Scientific Reports submission guidelines.
 % Only packages shipped with TeX Live are used; see paper/README.md.
-\documentclass[11pt,a4paper]{article}
+\documentclass[10pt,a4paper]{article}
 
 \usepackage[T1]{fontenc}
-\usepackage[margin=2.5cm]{geometry}
+\usepackage[margin=2cm]{geometry}
 \usepackage{amsmath}
 \usepackage{graphicx}
 \usepackage{booktabs}
+\usepackage[font=small,labelfont=bf,skip=4pt]{caption}
 \usepackage[numbers,square,sort&compress]{natbib}
 \usepackage{authblk}
 \usepackage{lineno}
@@ -14,6 +15,8 @@
 
 \graphicspath{{figures/}}
 \linenumbers
+\setlength{\bibsep}{1pt}
+\renewcommand{\bibfont}{\small}
 
 \title{How the contact-detection threshold of RFID sensors shapes simulated influenza
 transmission in a hospital ward}
@@ -60,8 +63,5 @@ transmission in a hospital ward}
 \section*{Competing interests}
 \input{sections/competing-interests}
 
-\clearpage
-\section*{Figures}
-\input{sections/figures}
 
 \end{document}
