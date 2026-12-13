@@ -174,3 +174,13 @@ def calibrate_beta_window(network: TemporalNetwork, r0: float, infectious_days: 
         raise ValueError("need r0 >= 0 and a positive infectious period")
     beta = r0 / infectious_days
     return -math.expm1(-beta / contact_rate_per_day(network))
+
+
+def wilson_interval(successes: int, trials: int, z: float = 1.959964) -> tuple[float, float]:
+    """95 % Wilson score interval for a binomial proportion."""
+    if trials < 1:
+        raise ValueError("need at least one trial")
+    p = successes / trials
+    centre = (p + z**2 / (2 * trials)) / (1 + z**2 / trials)
+    half = z * np.sqrt(p * (1 - p) / trials + z**2 / (4 * trials**2)) / (1 + z**2 / trials)
+    return float(centre - half), float(centre + half)

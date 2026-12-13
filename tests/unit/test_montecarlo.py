@@ -23,6 +23,7 @@ from seir_ward.montecarlo import (
     run_monte_carlo,
     stack_compartment,
     summarise,
+    wilson_interval,
 )
 from seir_ward.network import TemporalNetwork
 from seir_ward.network_seir import NO_INFECTOR, NetworkSEIRParams, NetworkSEIRResult
@@ -241,3 +242,13 @@ def test_stack_compartment_pads_with_the_last_value() -> None:
     assert stacked.tolist() == [[1, 0, 0, 0], [1, 2, 2, 1]]
     with pytest.raises(ValueError, match="no results"):
         stack_compartment([], "i")
+
+
+def test_wilson_interval() -> None:
+    low, high = wilson_interval(50, 100)
+
+    assert low == pytest.approx(0.4038, abs=1e-4)
+    assert high == pytest.approx(0.5962, abs=1e-4)
+    assert wilson_interval(0, 10)[0] == pytest.approx(0.0, abs=1e-12)
+    with pytest.raises(ValueError, match="trial"):
+        wilson_interval(0, 0)
