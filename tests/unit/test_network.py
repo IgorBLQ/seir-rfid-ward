@@ -221,3 +221,41 @@ def test_degree_and_windows_match_the_fixture_table(contacts: pd.DataFrame) -> N
         402: (3, 7),
         403: (1, 1),
     }
+
+
+def test_to_contacts_round_trips(contacts: pd.DataFrame) -> None:
+    network = TemporalNetwork.from_contacts(contacts)
+
+    rebuilt = network.to_contacts()
+
+    expected = contacts.sort_values(["t", "i", "j"], ignore_index=True)
+    pd.testing.assert_frame_equal(rebuilt, expected, check_dtype=False)
+
+
+@pytest.mark.parametrize("threshold", [40, 60, 120, 300])
+def test_with_min_duration_matches_filtering_the_contacts(
+    contacts: pd.DataFrame, threshold: int
+) -> None:
+    roles = node_roles(contacts)
+    full = TemporalNetwork.from_contacts(contacts, roles)
+    expected = TemporalNetwork.from_contacts(
+        filter_by_min_duration(contacts, threshold), roles, t_start=full.t_start, t_end=full.t_end
+    )
+
+    filtered = full.with_min_duration(threshold)
+
+    for field in ("node_ids", "window_times", "pair_offsets", "pair_i", "pair_j"):
+        np.testing.assert_array_equal(getattr(filtered, field), getattr(expected, field))
+    assert (filtered.roles, filtered.t_start, filtered.t_end) == (
+        full.roles,
+        full.t_start,
+        full.t_end,
+    )
+
+
+def test_with_min_duration_at_the_resolution_is_the_same_network(contacts: pd.DataFrame) -> None:
+    full = TemporalNetwork.from_contacts(contacts)
+
+    assert full.with_min_duration(20) is full
+    with pytest.raises(ValueError, match="positive"):
+        full.with_min_duration(0)
