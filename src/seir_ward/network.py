@@ -14,7 +14,7 @@ import numpy as np
 import pandas as pd
 from numpy.typing import NDArray
 
-from seir_ward.data import RESOLUTION_S, node_roles
+from seir_ward.data import RESOLUTION_S, ROLES, node_roles
 
 IntArray = NDArray[np.int64]
 
@@ -147,3 +147,47 @@ class TemporalNetwork:
             t_start=int(t_start),
             t_end=int(t_end),
         )
+
+
+@dataclass(frozen=True)
+class NetworkSummary:
+    """Descriptive statistics of a contact list (durations in seconds)."""
+
+    nodes_per_role: dict[str, int]
+    n_windows: int
+    n_episodes: int
+    n_pairs: int
+    mean_episode_s: float
+    median_episode_s: float
+    degree: "pd.Series[int]"
+    strength: "pd.Series[int]"
+
+
+def summary_stats(contacts: pd.DataFrame, roles: dict[int, str] | None = None) -> NetworkSummary:
+    """Nodes per role, windows, episodes, pairs, episode durations, degree and strength.
+
+    Degree is the number of distinct partners and strength the total contact time of each
+    person; both are indexed by person id and include people with no contact (value 0).
+    """
+    if roles is None:
+        roles = node_roles(contacts)
+    episodes = contact_episodes(contacts)
+    pairs = contacts[["i", "j"]].drop_duplicates()
+    people = pd.Index(sorted(roles), name="id")
+
+    ends = pd.concat([pairs["i"], pairs["j"]])
+    degree = ends.value_counts().reindex(people, fill_value=0).astype("int64")
+    windows_per_person = pd.concat([contacts["i"], contacts["j"]]).value_counts()
+    strength = (windows_per_person.reindex(people, fill_value=0) * RESOLUTION_S).astype("int64")
+
+    counts = pd.Series(list(roles.values())).value_counts()
+    return NetworkSummary(
+        nodes_per_role={role: int(counts.get(role, 0)) for role in ROLES},
+        n_windows=len(contacts),
+        n_episodes=len(episodes),
+        n_pairs=len(pairs),
+        mean_episode_s=float(episodes["duration"].mean()),
+        median_episode_s=float(episodes["duration"].median()),
+        degree=degree.rename("degree"),
+        strength=strength.rename("strength"),
+    )
