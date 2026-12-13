@@ -29,8 +29,13 @@ face-to-face proximity at 20-second resolution.
 > *PLoS ONE* 8(9): e73970 (2013). <https://doi.org/10.1371/journal.pone.0073970>
 
 The data is distributed by [SocioPatterns](http://www.sociopatterns.org/) under the
-CC BY-NC-SA licence. It is **not** stored in this repository: a script downloads it into
-`data/raw/` (ignored by git).
+CC BY-NC-SA licence. It is **not** stored in this repository: `make data` downloads it into
+`data/raw/hospital_lyon_contacts.dat` (ignored by git), checks its SHA-256 and does nothing if a
+valid copy is already there.
+
+The file has one line per contact active during a 20-second interval, `t i j Si Sj`, with roles
+NUR (nurses and nurses' aides), MED (doctors), ADM (administrative staff) and PAT (patients).
+Load it with `seir_ward.data.load_contacts()`.
 
 ## Quick start
 
@@ -38,12 +43,13 @@ Requires [uv](https://docs.astral.sh/uv/).
 
 ```bash
 make install   # create the environment and install the git hooks
+make data      # download the contact data (once)
 make test      # run the tests with coverage
 make lint      # ruff + mypy
 make help      # list every target
 ```
 
-More targets (`data`, `figures`, `all`) are added as the project grows.
+More targets (`figures`, `all`) are added as the project grows.
 
 ## Repository layout
 
