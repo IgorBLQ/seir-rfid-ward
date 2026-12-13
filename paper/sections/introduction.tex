@@ -7,7 +7,8 @@ requires knowing who meets whom in a ward, how often and for how long.
 Wearable proximity sensors now record these contacts directly. Badges developed by the
 SocioPatterns collaboration exchange low-power radio packets and register face-to-face
 proximity at 20-second resolution\cite{cattuto2010}, and have been deployed in a geriatric
-ward\cite{vanhems2013}. Simulations of an SEIR model on such data showed that the timing and
+ward\cite{vanhems2013}. Simulations of a susceptible--exposed--infectious--recovered (SEIR) model on
+such data showed that the timing and
 duration of contacts matter: a network that keeps only who met whom fails to reproduce the size
 of the simulated epidemic\cite{stehle2011}. In a long-term care facility, transmission of
 \emph{Staphylococcus aureus} was consistent with the contacts recorded by electronic
@@ -23,7 +24,8 @@ detection settings of the sensor itself has received less attention.
 Here we ask how the minimum duration that the sensor counts as a contact shapes simulated
 influenza transmission in a hospital ward. We built a reproducible pipeline that loads the
 SocioPatterns ward data, filters contacts by duration, and runs both a homogeneous-mixing SEIR
-model, solved with a hand-written fourth-order Runge--Kutta scheme, and a stochastic SEIR model
+model of ordinary differential equations (ODE), solved with a hand-written fourth-order
+Runge--Kutta scheme, and a stochastic SEIR model
 on the real temporal network, with parameters taken from the literature. With it we compare the
 two models, measure who spreads infection by professional role, compare vaccination strategies,
 and quantify the effect of the detection threshold and of the epidemiological parameters.
