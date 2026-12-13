@@ -1,4 +1,4 @@
-.PHONY: help install lint test paper clean
+.PHONY: help install data lint test paper clean
 
 UV ?= uv
 
@@ -8,6 +8,9 @@ help:  ## list the available targets
 install:  ## create the environment and install the git hooks
 	$(UV) sync
 	$(UV) run pre-commit install
+
+data:  ## download the contact data into data/raw/ (once)
+	$(UV) run python scripts/download_data.py
 
 lint:  ## format check, lint and type-check
 	$(UV) run ruff format --check .
