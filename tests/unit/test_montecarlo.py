@@ -17,6 +17,7 @@ from seir_ward.experiments.common import (
 )
 from seir_ward.montecarlo import (
     LARGE_OUTBREAK_FRACTION,
+    bootstrap_mean,
     calibrate_beta_window,
     contact_rate_per_day,
     describe,
@@ -252,3 +253,11 @@ def test_wilson_interval() -> None:
     assert wilson_interval(0, 10)[0] == pytest.approx(0.0, abs=1e-12)
     with pytest.raises(ValueError, match="trial"):
         wilson_interval(0, 0)
+
+
+def test_bootstrap_mean_brackets_the_mean() -> None:
+    values = np.array([0.0, 0.1, 0.2, 0.5, 0.9])
+
+    low, high = bootstrap_mean(values, 500, np.random.default_rng(0))
+
+    assert low <= values.mean() <= high

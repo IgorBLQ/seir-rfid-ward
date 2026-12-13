@@ -184,3 +184,12 @@ def wilson_interval(successes: int, trials: int, z: float = 1.959964) -> tuple[f
     centre = (p + z**2 / (2 * trials)) / (1 + z**2 / trials)
     half = z * np.sqrt(p * (1 - p) / trials + z**2 / (4 * trials**2)) / (1 + z**2 / trials)
     return float(centre - half), float(centre + half)
+
+
+def bootstrap_mean(
+    values: NDArray[np.float64], n_bootstrap: int, rng: np.random.Generator
+) -> tuple[float, float]:
+    """95 % bootstrap interval of the mean."""
+    picks = rng.integers(0, len(values), size=(n_bootstrap, len(values)))
+    low, high = np.quantile(values[picks].mean(axis=1), [0.025, 0.975])
+    return float(low), float(high)

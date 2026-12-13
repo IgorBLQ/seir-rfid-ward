@@ -81,14 +81,6 @@ def test_index_case_is_never_vaccinated(network: TemporalNetwork) -> None:
         assert vaccinated_ids.isdisjoint(result.events["infectee"].tolist())
 
 
-def test_bootstrap_mean_brackets_the_mean() -> None:
-    values = np.array([0.0, 0.1, 0.2, 0.5, 0.9])
-
-    low, high = exp3.bootstrap_mean(values, 500, np.random.default_rng(0))
-
-    assert low <= values.mean() <= high
-
-
 def test_run_and_main_on_the_fixture(network: TemporalNetwork, tmp_path: Path) -> None:
     table = exp3.run(network, ExperimentConfig.FAST)["vaccination"]
 

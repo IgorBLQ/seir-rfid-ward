@@ -38,7 +38,7 @@ from seir_ward.experiments.common import (
     load_network,
     results_dir,
 )
-from seir_ward.montecarlo import run_monte_carlo, summarise, wilson_interval
+from seir_ward.montecarlo import bootstrap_mean, run_monte_carlo, summarise, wilson_interval
 from seir_ward.network import TemporalNetwork, degree_and_windows
 from seir_ward.plotting import ROLE_COLORS, paper_figure, save_figure, use_paper_style
 
@@ -105,15 +105,6 @@ STRATEGIES: dict[str, Strategy] = {
     "degree": choose_degree,
     "strength": choose_strength,
 }
-
-
-def bootstrap_mean(
-    values: NDArray[np.float64], n_bootstrap: int, rng: np.random.Generator
-) -> tuple[float, float]:
-    """95 % bootstrap interval of the mean."""
-    picks = rng.integers(0, len(values), size=(n_bootstrap, len(values)))
-    low, high = np.quantile(values[picks].mean(axis=1), [0.025, 0.975])
-    return float(low), float(high)
 
 
 def run(network: TemporalNetwork, config: ExperimentConfig) -> dict[str, pd.DataFrame]:
