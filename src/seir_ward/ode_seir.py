@@ -18,6 +18,7 @@ grows only when ``R0 > 1``, and the fraction ``z`` of the population ever infect
 from a vanishing number of cases) solves the final-size relation ``z = 1 - exp(-R0 z)``.
 """
 
+import math
 from dataclasses import dataclass
 
 import numpy as np
@@ -70,6 +71,20 @@ class SEIRTrajectory:
     n: float
 
 
+@dataclass(frozen=True)
+class EpidemicSummary:
+    """Final size and peak prevalence as fractions of N; peak time in days."""
+
+    final_size: float
+    peak_prevalence: float
+    peak_time: float
+
+
+def basic_reproduction_number(params: SEIRParams) -> float:
+    """R0 = beta / gamma for the SEIR model without demography."""
+    return params.beta / params.gamma
+
+
 def seir_rhs(t: float, y: FloatArray, params: SEIRParams, n: float) -> FloatArray:
     """Right-hand side of the SEIR equations for the state ``y = (S, E, I, R)``."""
     s, e, i, _ = y
@@ -102,4 +117,38 @@ def simulate_seir(
     times, states = integrate(rhs, [n - e0 - i0, e0, i0, 0.0], 0.0, days, h)
     return SEIRTrajectory(
         times=times, s=states[:, 0], e=states[:, 1], i=states[:, 2], r=states[:, 3], n=n
+    )
+
+
+def final_size(r0: float, *, tolerance: float = 1e-12) -> float:
+    """Solve ``z = 1 - exp(-r0 z)`` for the fraction ever infected, by bisection.
+
+    Returns 0 when ``r0 <= 1`` (no major outbreak). For ``r0 > 1`` the positive root lies in
+    ``(0, 1)``: ``g(z) = 1 - exp(-r0 z) - z`` is positive just above 0 and negative at 1.
+    """
+    if r0 < 0:
+        raise ValueError(f"r0 must be non-negative, got {r0}")
+    if r0 <= 1:
+        return 0.0
+
+    def g(z: float) -> float:
+        return -math.expm1(-r0 * z) - z
+
+    low, high = tolerance, 1.0
+    while high - low > tolerance:
+        middle = (low + high) / 2
+        if g(middle) > 0:
+            low = middle
+        else:
+            high = middle
+    return (low + high) / 2
+
+
+def epidemic_summary(trajectory: SEIRTrajectory) -> EpidemicSummary:
+    """Fraction ever infected at the end, peak prevalence of I and the time of the peak."""
+    peak = int(np.argmax(trajectory.i))
+    return EpidemicSummary(
+        final_size=float((trajectory.n - trajectory.s[-1]) / trajectory.n),
+        peak_prevalence=float(trajectory.i[peak] / trajectory.n),
+        peak_time=float(trajectory.times[peak]),
     )
