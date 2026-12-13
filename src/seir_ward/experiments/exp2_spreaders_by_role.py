@@ -82,3 +82,24 @@ def secondary_by_role(table: pd.DataFrame, n_bootstrap: int, seed: int) -> pd.Da
             "q97.5": high,
         }
     )
+
+
+def role_matrix(events_by_run: Sequence[pd.DataFrame], roles: Mapping[int, str]) -> pd.DataFrame:
+    """Infections from role A (rows) to role B (columns) per infected person of role A.
+
+    Each row sums to the mean number of secondary cases of role A, so the matrix splits that
+    number by the role of the people infected.
+    """
+    counts = pd.DataFrame(0.0, index=list(ROLE_ORDER), columns=list(ROLE_ORDER))
+    infected = pd.Series(0, index=list(ROLE_ORDER))
+    for events in events_by_run:
+        infected = infected.add(events["infectee"].map(roles).value_counts(), fill_value=0)
+        caused = events[events["infector"] != NO_INFECTOR]
+        pairs = pd.crosstab(caused["infector"].map(roles), caused["infectee"].map(roles))
+        counts = counts.add(pairs, fill_value=0)
+    counts = counts.reindex(index=list(ROLE_ORDER), columns=list(ROLE_ORDER), fill_value=0.0)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        matrix = counts.div(infected.reindex(list(ROLE_ORDER)), axis=0)
+    matrix.index.name = "infector_role"
+    matrix.columns.name = "infectee_role"
+    return matrix
