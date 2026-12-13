@@ -117,3 +117,23 @@ def test_log_log_slope_is_four() -> None:
 
     slope = np.polyfit(np.log(STEPS), np.log(errors), 1)[0]
     assert slope == pytest.approx(4.0, abs=0.1)
+
+
+GROWTH_RATE = 1.5
+CAPACITY = 10.0
+
+
+def logistic(t: float, y: FloatArray) -> FloatArray:
+    """y' = r y (1 - y / K), a nonlinear equation."""
+    return GROWTH_RATE * y * (1 - y / CAPACITY)
+
+
+def test_logistic_matches_reference_solver() -> None:
+    # scipy is used only here, as an independent reference; the project code never imports it.
+    from scipy.integrate import solve_ivp
+
+    times, states = integrate(logistic, 0.5, 0.0, 8.0, 0.05)
+    reference = solve_ivp(logistic, (0.0, 8.0), [0.5], t_eval=times, rtol=1e-10, atol=1e-12)
+
+    assert reference.success
+    assert np.max(np.abs(states[:, 0] - reference.y[0])) < 1e-6
