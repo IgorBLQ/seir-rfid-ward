@@ -2,12 +2,15 @@
 
 import numpy as np
 import pytest
+from hypothesis import given, settings
+from hypothesis import strategies as st
 
 from seir_ward import parameters
 from seir_ward.ode_seir import (
     SEIRParams,
     basic_reproduction_number,
     epidemic_summary,
+    final_size,
     seir_rhs,
     simulate_seir,
 )
@@ -96,3 +99,73 @@ def test_invalid_periods_are_rejected() -> None:
 def test_invalid_initial_conditions_are_rejected(n: float, e0: float, i0: float) -> None:
     with pytest.raises(ValueError, match=r"must be positive|need 0"):
         simulate_seir(SEIRParams.default(), n, e0=e0, i0=i0)
+
+
+@pytest.mark.parametrize(
+    ("r0", "expected"),
+    # z = 1 - exp(-R0 z): for R0 = 2 the root is 0.7968...; for R0 = ln(4) / 0.75 it is 0.75.
+    [(2.0, 0.796812130), (np.log(4) / 0.75, 0.75)],
+)
+def test_final_size_solves_the_relation(r0: float, expected: float) -> None:
+    z = final_size(r0)
+
+    assert z == pytest.approx(expected, abs=1e-8)
+    assert z == pytest.approx(1 - np.exp(-r0 * z), abs=1e-10)
+
+
+@pytest.mark.parametrize("r0", [0.0, 0.5, 1.0])
+def test_final_size_is_zero_at_or_below_threshold(r0: float) -> None:
+    assert final_size(r0) == 0.0
+
+
+def test_final_size_rejects_negative_r0() -> None:
+    with pytest.raises(ValueError, match="non-negative"):
+        final_size(-1.0)
+
+
+@pytest.mark.parametrize("r0", [parameters.R0.low, parameters.R0.default, 2.0])
+def test_simulated_final_size_matches_the_relation(r0: float) -> None:
+    params = SEIRParams.from_periods(r0, 1.0, 4.8)
+
+    trajectory = simulate_seir(params, 1e7, i0=1, days=4000, h=0.5)
+
+    assert epidemic_summary(trajectory).final_size == pytest.approx(final_size(r0), abs=1e-3)
+
+
+def test_trajectory_matches_reference_solver() -> None:
+    # scipy is used only here, as an independent reference; the project code never imports it.
+    from scipy.integrate import solve_ivp
+
+    params = SEIRParams.from_periods(2.0, 1.0, 4.8)
+    trajectory = simulate_seir(params, N, i0=1, days=150, h=0.1)
+    reference = solve_ivp(
+        seir_rhs,
+        (0.0, 150.0),
+        [N - 1, 0.0, 1.0, 0.0],
+        t_eval=trajectory.times,
+        args=(params, N),
+        rtol=1e-10,
+        atol=1e-10,
+    )
+
+    assert reference.success
+    ours = np.column_stack([trajectory.s, trajectory.e, trajectory.i, trajectory.r])
+    assert np.max(np.abs(ours - reference.y.T)) < 1e-4
+
+
+@settings(max_examples=40, deadline=None)
+@given(
+    r0=st.floats(min_value=0.0, max_value=5.0),
+    latent=st.floats(min_value=0.2, max_value=5.0),
+    infectious=st.floats(min_value=0.5, max_value=10.0),
+    i0=st.floats(min_value=0.5, max_value=50.0),
+)
+def test_compartments_never_negative(
+    r0: float, latent: float, infectious: float, i0: float
+) -> None:
+    params = SEIRParams.from_periods(r0, latent, infectious)
+
+    trajectory = simulate_seir(params, N, i0=i0, days=120, h=0.1)
+
+    for compartment in (trajectory.s, trajectory.e, trajectory.i, trajectory.r):
+        assert compartment.min() >= -1e-9 * N
