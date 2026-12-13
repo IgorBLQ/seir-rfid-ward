@@ -12,6 +12,25 @@ file, the data contain 75 people (27 nurses and nurses' aides, NUR; 11 medical d
 8 administrative staff, ADM; 29 patients, PAT), 32{,}424 contact windows between 1{,}139 pairs,
 and span 4.02 days.
 
+\subsection*{What the sensor counts as a contact}
+
+The choice of radio technology fixes what a ``contact'' can mean. Passive RFID at 13.56~MHz,
+used for access control and contactless payment, transfers power and data through the mutual
+inductance between the coil of a reader and the coil of a battery-less tag, and works in the
+near field, at centimetre distances (typically under 10~cm for near-field
+communication)\cite{zou2025}. Since a passive tag is powered by, and answers, the field of a
+reader, two people carrying such tags cannot detect each other; measuring person-to-person
+contact this way would need a reader on every person and would only capture near-touching
+distances.
+The SocioPatterns badges are instead active devices in the 2.4~GHz band that exchange
+low-power radio packets with one another\cite{cattuto2010}. Because the badge is worn on the
+front of the body and the radio signal is absorbed by body water, the packets propagate only towards the
+front of the wearer, and the lowest power level is set so that packets are exchanged only
+between badges within 1--1.5~m\cite{cattuto2010,vanhems2013}. Proximity is assessed with
+probability above 99\% over 20-second intervals, which sets the time resolution of the
+data\cite{cattuto2010}. In our models a contact is therefore one 20-second window in which two
+people were face to face within about 1.5~m.
+
 \subsection*{Contact episodes and the detection threshold}
 
 Consecutive windows of the same pair form a contact episode, whose duration is 20~s times the
