@@ -370,13 +370,16 @@ prompts/07-network-seir.md
 ## Description
 
 Run many simulations with fixed seeds, summarise them (final size, peak, time to peak,
-probability of a large outbreak, secondary cases) and provide the shared plotting helpers that
-the experiments use.
+probability of a large outbreak, secondary cases), calibrate the per-window transmission
+probability, and provide the shared configuration and plotting helpers, so that the five
+experiments can be done in parallel.
 
 ## Acceptance criteria
 
 - [ ] `run_monte_carlo(network, params, n_runs, seed, ...)` with reproducible child seeds
 - [ ] Summary table with mean, median and 95 % interval of each measure
+- [ ] `calibrate_beta_window`: per-window probability matched to R0 through the measured mean contact rate
+- [ ] `seir_ward.experiments.common`: full and fast presets, network loading, output folders
 - [ ] `seir_ward.plotting`: common style and epidemic curve with Monte Carlo band
 - [ ] Runs can use several processes without changing the results
 
@@ -384,6 +387,7 @@ the experiments use.
 
 - [ ] Same seed gives the same summary; serial and parallel runs agree
 - [ ] Summary statistics on a hand-made set of results
+- [ ] Calibration on a hand-computed network
 - [ ] Plot helpers produce a figure file (Agg backend)
 
 ## Blocked by
@@ -410,14 +414,15 @@ height and time to peak.
 
 ## Acceptance criteria
 
-- [ ] Documented rule that converts the per-window probability into the ODE transmission rate
+- [ ] Both models use the same R0 and periods (network through `calibrate_beta_window`)
+- [ ] Network results reported over all runs and conditional on a large outbreak
 - [ ] `python -m seir_ward.experiments.exp1_ode_vs_network` writes `results/exp1/*.csv` and `paper/figures/exp1_*.pdf`
 - [ ] Figure: ODE curve over the network Monte Carlo band
 - [ ] Table: final size, peak and time to peak for both models
 
 ## Required tests
 
-- [ ] The conversion rule on a hand-computed example
+- [ ] ODE values in the summary match `epidemic_summary`
 - [ ] The experiment runs on the fixture network and writes its outputs
 
 ## Blocked by
