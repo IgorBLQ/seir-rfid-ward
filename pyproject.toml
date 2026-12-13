@@ -1,6 +1,6 @@
 [project]
 name = "seir-ward"
-version = "0.1.0"
+version = "1.0.0"
 description = "SEIR influenza model on an RFID-measured hospital-ward contact network"
 readme = "README.md"
 license = "MIT"
