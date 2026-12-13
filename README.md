@@ -1,5 +1,9 @@
 # seir-rfid-ward
 
+[![Tests](https://github.com/IgorBLQ/seir-rfid-ward/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/IgorBLQ/seir-rfid-ward/actions/workflows/tests.yml)
+[![Commit messages](https://github.com/IgorBLQ/seir-rfid-ward/actions/workflows/commit-lint.yml/badge.svg)](https://github.com/IgorBLQ/seir-rfid-ward/actions/workflows/commit-lint.yml)
+[![Paper](https://github.com/IgorBLQ/seir-rfid-ward/actions/workflows/paper.yml/badge.svg?branch=main)](https://github.com/IgorBLQ/seir-rfid-ward/actions/workflows/paper.yml)
+
 **How the contact-detection threshold of RFID sensors shapes simulated influenza transmission
 in a hospital ward**
 
