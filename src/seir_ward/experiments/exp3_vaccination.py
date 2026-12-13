@@ -30,15 +30,17 @@ from numpy.typing import NDArray
 
 from seir_ward.data import DEFAULT_CONTACTS_PATH
 from seir_ward.experiments.common import (
+    FIGURES_ROOT,
     RESULTS_ROOT,
     ExperimentConfig,
     calibrated_params,
+    figures_dir,
     load_network,
     results_dir,
 )
 from seir_ward.montecarlo import run_monte_carlo, summarise, wilson_interval
 from seir_ward.network import TemporalNetwork
-from seir_ward.plotting import ROLE_COLORS
+from seir_ward.plotting import ROLE_COLORS, paper_figure, save_figure, use_paper_style
 
 NAME = "exp3"
 DOSES = (0, 5, 10, 15, 20)
@@ -183,10 +185,47 @@ def run(network: TemporalNetwork, config: ExperimentConfig) -> dict[str, pd.Data
     return {"vaccination": table}
 
 
+def plot(table: pd.DataFrame, path: Path) -> Path:
+    """a: mean final size and b: probability of a large outbreak against doses, per strategy.
+
+    The k = 0 reference starts every line; bands are 95 % intervals.
+    """
+    use_paper_style()
+    figure = paper_figure(columns=2, height_in=2.3)
+    size_ax, large_ax = figure.subplots(1, 2)
+    reference = table[table["doses"] == 0]
+    panels = (
+        (size_ax, "final_size_mean", "final_size_q2.5", "final_size_q97.5", "Mean final size"),
+        (
+            large_ax,
+            "large_outbreak_probability",
+            "large_q2.5",
+            "large_q97.5",
+            "Probability of a large outbreak",
+        ),
+    )
+    for name, color in STRATEGY_COLORS.items():
+        rows = pd.concat([reference, table[table["strategy"] == name]]).sort_values("doses")
+        for ax, mean, low, high, _ in panels:
+            ax.fill_between(
+                rows["doses"], rows[low], rows[high], color=color, alpha=0.15, linewidth=0
+            )
+            ax.plot(rows["doses"], rows[mean], color=color, marker="o", markersize=3, label=name)
+    for (ax, *_, label), letter in zip(panels, "ab", strict=True):
+        ax.set_xlabel("Doses")
+        ax.set_ylabel(label)
+        ax.set_ylim(bottom=0)
+        ax.set_xticks(sorted(table["doses"].unique()))
+        ax.set_title(letter, loc="left", fontweight="bold")
+    size_ax.legend()
+    return save_figure(figure, path)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Experiment 3: vaccination strategies")
     parser.add_argument("--contacts", type=Path, default=DEFAULT_CONTACTS_PATH)
     parser.add_argument("--results-root", type=Path, default=RESULTS_ROOT)
+    parser.add_argument("--figures-root", type=Path, default=FIGURES_ROOT)
     parser.add_argument("--fast", action="store_true", help="few runs, for checks")
     args = parser.parse_args(argv)
 
@@ -194,8 +233,9 @@ def main(argv: list[str] | None = None) -> int:
     table = run(load_network(path=args.contacts), config)["vaccination"]
     out = results_dir(NAME, args.results_root)
     table.to_csv(out / "vaccination.csv", index=False, float_format="%.6g")
+    figure = plot(table, figures_dir(args.figures_root) / "exp3_vaccination.pdf")
     print(table.round(4).to_string(index=False))
-    print(f"table: {out}")
+    print(f"table: {out}\nfigure: {figure}")
     return 0
 
 
