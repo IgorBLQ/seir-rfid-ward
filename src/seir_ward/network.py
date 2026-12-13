@@ -43,3 +43,17 @@ def contact_episodes(contacts: pd.DataFrame) -> pd.DataFrame:
     episodes["duration"] = episodes["n"] * RESOLUTION_S
     columns = ["i", "j", "start", "end", "duration"]
     return episodes[columns].sort_values(["start", "i", "j"], ignore_index=True).astype("int64")
+
+
+def filter_by_min_duration(contacts: pd.DataFrame, min_duration_s: int) -> pd.DataFrame:
+    """Keep only the windows of episodes lasting at least ``min_duration_s`` seconds.
+
+    Returns the same columns as ``contacts``, sorted by time. A threshold of 20 s returns every
+    contact.
+    """
+    if min_duration_s <= 0:
+        raise ValueError(f"threshold must be positive, got {min_duration_s}")
+    windows = _with_episode_ids(contacts)
+    duration = windows.groupby("episode")["t"].transform("size") * RESOLUTION_S
+    kept = windows.loc[duration >= min_duration_s, list(contacts.columns)]
+    return kept.sort_values(["t", "i", "j"], ignore_index=True)
