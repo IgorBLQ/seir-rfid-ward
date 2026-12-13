@@ -1,44 +1,36 @@
 \subsection*{Contact data}
 
-We used the contact network recorded by the SocioPatterns collaboration in a short-stay
-geriatric unit (19 beds) of a university hospital in Lyon, France, from Monday 6 December 2010
-at 13:00 to Friday 10 December 2010 at 14:00\cite{vanhems2013}. Participation was voluntary:
-46 of the 50 staff members (92\%) and 29 of the 31 patients admitted (94\%) wore a sensor, and
-visitors were not included\cite{vanhems2013}. The study was approved by the French bodies
-responsible for ethics and privacy, and every participant gave written informed
-consent\cite{vanhems2013}; we analysed the anonymised public release. Each record states that
-two people were in contact during a 20-second interval and gives their roles. Counted from the
-file, the data contain 75 people (27 nurses and nurses' aides, NUR; 11 medical doctors, MED;
-8 administrative staff, ADM; 29 patients, PAT), 32{,}424 contact windows between 1{,}139 pairs,
-and span 4.02 days.
+We used the contacts recorded by the SocioPatterns collaboration in a short-stay geriatric unit
+(19 beds) of a university hospital in Lyon, France, from 6 December 2010 at 13:00 to
+10 December at 14:00\cite{vanhems2013}. Participation was voluntary: 46 of 50 staff members
+(92\%) and 29 of 31 patients (94\%) wore a sensor, visitors were not included, the study was
+approved by the French ethics and privacy bodies and every participant gave written informed
+consent\cite{vanhems2013}; we analysed the anonymised public release. Counted from the file,
+the data contain 75 people (27 nurses and nurses' aides, NUR; 11 medical doctors, MED;
+8 administrative staff, ADM; 29 patients, PAT) and 32{,}424 contact windows of 20~s between
+1{,}139 pairs over 4.02 days.
 
 \subsection*{What the sensor counts as a contact}
 
-The choice of radio technology fixes what a ``contact'' can mean. Passive RFID at 13.56~MHz,
-used for access control and contactless payment, transfers power and data through the mutual
-inductance between the coil of a reader and the coil of a battery-less tag, and works in the
-near field, at centimetre distances (typically under 10~cm for near-field
-communication)\cite{zou2025}. Since a passive tag is powered by, and answers, the field of a
-reader, two people carrying such tags cannot detect each other; measuring person-to-person
-contact this way would need a reader on every person and would only capture near-touching
-distances.
-The SocioPatterns badges are instead active devices in the 2.4~GHz band that exchange
-low-power radio packets with one another\cite{cattuto2010}. Because the badge is worn on the
-front of the body and the radio signal is absorbed by body water, the packets propagate only towards the
-front of the wearer, and the lowest power level is set so that packets are exchanged only
+The radio technology fixes what a ``contact'' can mean. Passive RFID at 13.56~MHz, used in
+contactless cards, transfers power and data through the mutual inductance between the coil of a
+reader and that of a battery-less tag, at centimetre distances in the near
+field\cite{zou2025}. Since a passive tag is powered by, and answers, the field of a reader, two
+people carrying such tags cannot detect each other. The SocioPatterns badges are instead active
+2.4~GHz devices that exchange low-power radio packets with one another\cite{cattuto2010}.
+Worn on the front of the body, they emit a signal that is absorbed by body water, so packets
+propagate only towards the front of the wearer, and the lowest power level allows exchange only
 between badges within 1--1.5~m\cite{cattuto2010,vanhems2013}. Proximity is assessed with
-probability above 99\% over 20-second intervals, which sets the time resolution of the
-data\cite{cattuto2010}. In our models a contact is therefore one 20-second window in which two
-people were face to face within about 1.5~m.
+probability above 99\% over 20-second intervals\cite{cattuto2010}. In our models a contact is
+therefore one 20-second window in which two people were face to face within about 1.5~m.
 
 \subsection*{Contact episodes and the detection threshold}
 
-Consecutive windows of the same pair form a contact episode, whose duration is 20~s times the
-number of windows (14{,}037 episodes; mean 46.2~s, median 20~s). To emulate a less sensitive
-detector we discarded every episode shorter than a threshold $\theta$ of 40, 60, 120 or
-300~s, with $\theta = 20$~s keeping all contacts; filtered networks keep the 75 people and the
-recording period of the full data. The data carry no signal strength, so only stricter
-detection can be emulated: contacts that the badges missed cannot be recovered.
+Consecutive windows of the same pair form a contact episode (14{,}037 episodes; mean 46.2~s,
+median 20~s). To emulate a less sensitive detector we discarded every episode shorter than a
+threshold $\theta$ of 40, 60, 120 or 300~s ($\theta = 20$~s keeps all contacts), keeping the 75
+people and the recording period. The data carry no signal strength, so only stricter detection
+can be emulated.
 
 \subsection*{Homogeneous-mixing model}
 
@@ -50,87 +42,64 @@ The reference model is the SEIR system
   \frac{dR}{dt} = \gamma I,
   \label{eq:seir}
 \end{equation}
-with $N = 75$, $\sigma = 1/D_E$, $\gamma = 1/D_I$ and $\beta = R_0 \gamma$, so that
-$R_0 = \beta/\gamma$. In a large population the final fraction infected $z$ satisfies
-$z = 1 - e^{-R_0 z}$, which has a positive root only when $R_0 > 1$. We integrated
+with $N = 75$, $\sigma = 1/D_E$, $\gamma = 1/D_I$ and $R_0 = \beta/\gamma$; in a large
+population the final fraction infected $z$ satisfies $z = 1 - e^{-R_0 z}$. We integrated
 equation~(\ref{eq:seir}) from one infectious person with the classical fourth-order
 Runge--Kutta scheme, written for this study,
-\begin{equation}
-  y_{n+1} = y_n + \frac{h}{6}\left(k_1 + 2k_2 + 2k_3 + k_4\right),
-\end{equation}
-with $k_1 = f(t_n, y_n)$, $k_2 = f(t_n + h/2,\, y_n + h k_1/2)$,
-$k_3 = f(t_n + h/2,\, y_n + h k_2/2)$, $k_4 = f(t_n + h,\, y_n + h k_3)$ and a step
-$h = 0.1$ day. The solver reproduces analytical solutions; halving $h$ on a harmonic oscillator
-divides the error by about 16, an observed order of 3.87--3.97 for $h$ from 0.2 to 0.025; and
-its trajectories agree with the adaptive solver of SciPy\cite{virtanen2020}. The model also
-conserves $S + E + I + R = N$ at every step.
+$y_{n+1} = y_n + \tfrac{h}{6}(k_1 + 2k_2 + 2k_3 + k_4)$, with $k_1 = f(t_n, y_n)$,
+$k_2 = f(t_n + h/2,\, y_n + h k_1/2)$, $k_3 = f(t_n + h/2,\, y_n + h k_2/2)$,
+$k_4 = f(t_n + h,\, y_n + h k_3)$ and $h = 0.1$ day. On a harmonic oscillator the observed order
+of convergence was 3.87--3.97 for $h$ from 0.2 to 0.025; the solver also matches analytical
+solutions and the adaptive solver of SciPy\cite{virtanen2020}, and conserves $S + E + I + R$.
 
 \subsection*{Stochastic model on the temporal network}
 
-The network model follows every person through the recorded contacts. In each 20-second window,
-every contact between a person who is infectious at the start of the window and a susceptible
-person transmits independently with probability $p$, and the newly infected person becomes
-exposed at the end of the window. Latent and infectious durations are drawn at infection from
-exponential distributions with means $D_E$ and $D_I$, as in the ODE. Each run starts from one
-infectious index case, chosen at random among people who are not vaccinated, at the start of a
-randomly chosen window, so that results average over the time of day and the day of the week.
-Because the recording lasts 4.02 days, it is replayed in a loop. A run stops when nobody is
-exposed or infectious, or after 365 days. Vaccinated people start in $R$.
+In each 20-second window, every contact between a person infectious at the start of the window
+and a susceptible person transmits independently with probability $p$; the newly infected
+person becomes exposed at the end of the window. Latent and infectious durations are drawn from
+exponential distributions with means $D_E$ and $D_I$. Each run starts from one infectious index
+case, chosen at random among unvaccinated people, at a random window, and the 4.02-day recording
+is replayed in a loop until nobody is exposed or infectious (at most 365 days). Vaccinated
+people start in $R$.
 
-\subsection*{Calibration}
+\subsection*{Calibration and parameters}
 
-Both models use the same $R_0$ and periods (Table~\ref{tab:parameters}). The probability $p$ is
-chosen so that a susceptible person faces, on average, the same force of infection as in the
-ODE. With $W$ contact windows over a recording of $T$ days, each person has on average
-$c = 2W/(NT) \approx 215$ contact windows per day; under random mixing a share $I/N$ of them
-involve an infectious person, and equating the hazards,
-$-\ln(1 - p)\, c\, I/N = \beta I/N$, gives $p = 1 - e^{-\beta/c} \approx 1.24 \times 10^{-3}$.
-The network keeps the measured contact rate but not random mixing, so the two models can
-differ only through who meets whom and when.
+Both models use the same $R_0$ and periods (Table~\ref{tab:parameters}). With $W$ contact
+windows over $T$ days, each person has on average $c = 2W/(NT) \approx 215$ contact windows per
+day. Equating the force of infection of the ODE under random mixing,
+$-\ln(1 - p)\, c\, I/N = \beta I/N$, gives $p = 1 - e^{-\beta/c} \approx 1.24 \times 10^{-3}$, so
+the two models differ only through who meets whom and when. No source reports the latent period
+directly: its default and range span the start of viral shedding after
+inoculation\cite{carrat2008} and the median incubation period of influenza~A\cite{lessler2009}.
 
-\begin{table}[ht]
+\begin{table}[tb]
   \centering
-  \caption{\textbf{Epidemiological parameters.} Latent and infectious periods are treated as
-  exponentially distributed with the given means.}
+  \small
+  \caption{\textbf{Epidemiological parameters} (periods exponentially distributed).}
   \label{tab:parameters}
   \begin{tabular}{llll}
     \toprule
     Parameter & Default & Range & Source \\
     \midrule
     Latent period $D_E$ (days) & 1 & 0.5--1.4 & refs~\cite{carrat2008,lessler2009} \\
-    Infectious period $D_I$ (days) & 4.8 & 4.31--5.29 & ref.~\cite{carrat2008} \\
-    Basic reproduction number $R_0$ & 1.28 & 1.19--1.37 & ref.~\cite{biggerstaff2014} \\
+    Infectious period $D_I$ (days), viral shedding & 4.8 & 4.31--5.29 (95\% CI) &
+      ref.~\cite{carrat2008} \\
+    $R_0$, seasonal influenza & 1.28 & 1.19--1.37 (IQR) & ref.~\cite{biggerstaff2014} \\
     \bottomrule
   \end{tabular}
 \end{table}
 
-No source reports the latent period directly; its default is the end of the window in which
-viral shedding starts after inoculation\cite{carrat2008}, and its range goes from the start of
-that window to the median incubation period of influenza~A\cite{lessler2009}. The infectious
-period is the mean duration of viral shedding with its 95\% confidence
-interval\cite{carrat2008}, and $R_0$ is the median for seasonal influenza with its interquartile
-range\cite{biggerstaff2014}.
-
 \subsection*{Experiments and statistics}
 
-Every network scenario uses 1000 runs. Runs draw their random numbers from independent child
-streams of fixed seeds (base seed 20101206), so every result is reproducible and does not
-depend on the number of processes. A run is a
-\emph{large outbreak} when more than 10\% of the ward is ever infected. We measured the
-effective reproduction number in two ways from the recorded chains of infection: $R_\text{index}$,
-the number of people infected by the index case, averaged over runs; and $R_\text{gen1}$, the
-secondary cases of the people infected by the index case divided by their number, pooled over
-runs. Means come with 95\% intervals from 2000 bootstrap resamples of whole runs, and
-proportions with 95\% Wilson intervals.
-
-\emph{Experiment 1} compared the ODE with the network model. \emph{Experiment 2} counted
-secondary cases by the role of the infector, built the matrix of infections between roles, and
-repeated the runs with the index case drawn from one role at a time. \emph{Experiment 3}
-compared four ways of giving the same number of doses (5 to 20): nurses at random, people at
-random, people with the most distinct contacts, and people with the longest total contact time,
-assuming perfect protection; each scenario is split into 20 groups of 50 runs, each with its
-own draw of vaccinated people and the same seeds for every strategy. \emph{Experiment 4} ran the
-model on each threshold network with $p$ calibrated once on the full network and kept fixed,
-to ask what a stricter sensor would hide. \emph{Experiment 5} varied one parameter at a time
-across its range (41 points for the ODE; 5 points for the network, with $p$ recalibrated).
-The code, tests and every result are available in the repository (see Code availability).
+Every network scenario uses 1000 runs drawn from independent child streams of fixed seeds, so
+results are reproducible. A run is a \emph{large outbreak} when more than 10\% of the ward is
+infected. From the chains of infection we computed $R_\text{index}$, the people infected by the
+index case averaged over runs, and $R_\text{gen1}$, the secondary cases of those people divided by
+their number, pooled over runs. Means have 95\% intervals from 2000 bootstrap resamples of runs,
+proportions 95\% Wilson intervals. Experiment~1 compared the ODE with the network model;
+experiment~2 counted secondary cases by role and restricted the index case to one role at a
+time; experiment~3 gave 5 to 20 doses, assumed fully protective, to nurses at random, to people
+at random, or to the people with the most partners (degree) or the longest contact time
+(strength), in 20 groups of 50 runs with their own draw of vaccinated people; experiment~4 kept
+$p$ fixed across threshold networks; experiment~5 varied one parameter at a time across its
+range (41 ODE points; 5 network points with $p$ recalibrated).
