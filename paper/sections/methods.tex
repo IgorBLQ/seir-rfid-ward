@@ -1,3 +1,22 @@
-% Issue #16: data, contact definition (RFID), ODE model and RK4, network model,
-% calibration, Monte Carlo, experiments and statistics.
-Methods to be written.
+\subsection*{Contact data}
+
+We used the contact network recorded by the SocioPatterns collaboration in a short-stay
+geriatric unit (19 beds) of a university hospital in Lyon, France, from Monday 6 December 2010
+at 13:00 to Friday 10 December 2010 at 14:00\cite{vanhems2013}. Participation was voluntary:
+46 of the 50 staff members (92\%) and 29 of the 31 patients admitted (94\%) wore a sensor, and
+visitors were not included\cite{vanhems2013}. The study was approved by the French bodies
+responsible for ethics and privacy, and every participant gave written informed
+consent\cite{vanhems2013}; we analysed the anonymised public release. Each record states that
+two people were in contact during a 20-second interval and gives their roles. Counted from the
+file, the data contain 75 people (27 nurses and nurses' aides, NUR; 11 medical doctors, MED;
+8 administrative staff, ADM; 29 patients, PAT), 32{,}424 contact windows between 1{,}139 pairs,
+and span 4.02 days.
+
+\subsection*{Contact episodes and the detection threshold}
+
+Consecutive windows of the same pair form a contact episode, whose duration is 20~s times the
+number of windows (14{,}037 episodes; mean 46.2~s, median 20~s). To emulate a less sensitive
+detector we discarded every episode shorter than a threshold $\theta$ of 40, 60, 120 or
+300~s, with $\theta = 20$~s keeping all contacts; filtered networks keep the 75 people and the
+recording period of the full data. The data carry no signal strength, so only stricter
+detection can be emulated: contacts that the badges missed cannot be recovered.
