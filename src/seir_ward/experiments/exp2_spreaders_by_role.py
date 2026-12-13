@@ -7,11 +7,23 @@ drawn only from one role at a time.
 Run with ``uv run python -m seir_ward.experiments.exp2_spreaders_by_role``.
 """
 
+import argparse
+import sys
 from collections.abc import Mapping, Sequence
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
+from seir_ward.data import DEFAULT_CONTACTS_PATH
+from seir_ward.experiments.common import (
+    RESULTS_ROOT,
+    ExperimentConfig,
+    calibrated_params,
+    load_network,
+    results_dir,
+)
+from seir_ward.montecarlo import describe, run_monte_carlo, summarise
 from seir_ward.network import TemporalNetwork
 from seir_ward.network_seir import NO_INFECTOR
 
@@ -103,3 +115,85 @@ def role_matrix(events_by_run: Sequence[pd.DataFrame], roles: Mapping[int, str])
     matrix.index.name = "infector_role"
     matrix.columns.name = "infectee_role"
     return matrix
+
+
+def run(network: TemporalNetwork, config: ExperimentConfig) -> dict[str, pd.DataFrame]:
+    """Compute the tables ``secondary_by_role``, ``role_matrix`` and ``index_role``."""
+    params = calibrated_params(network)
+    roles = role_of(network)
+    results = run_monte_carlo(
+        network,
+        params,
+        config.n_runs,
+        config.seed,
+        max_days=config.max_days,
+        workers=config.workers,
+    )
+    events = [result.events for result in results]
+    secondary = secondary_by_role(infections_by_role(events, roles), N_BOOTSTRAP, config.seed)
+    matrix = role_matrix(events, roles).reset_index()
+
+    rows = []
+    for role in ROLE_ORDER:
+        candidates = [k for k, r in enumerate(network.roles) if r == role]
+        if not candidates:
+            continue
+        batch = run_monte_carlo(
+            network,
+            params,
+            config.n_runs,
+            config.seed,
+            max_days=config.max_days,
+            index_candidates=candidates,
+            workers=config.workers,
+        )
+        table = summarise(batch)
+        stats = describe(table)
+        large = int(table["large_outbreak"].sum())
+        low, high = wilson_interval(large, config.n_runs)
+        rows.append(
+            {
+                "index_role": role,
+                "people": len(candidates),
+                "final_size_mean": stats.loc["final_size", "mean"],
+                "final_size_q97.5": stats.loc["final_size", "q97.5"],
+                "secondary_cases_mean": stats.loc["secondary_cases", "mean"],
+                "large_outbreak_probability": large / config.n_runs,
+                "large_q2.5": low,
+                "large_q97.5": high,
+                "n_runs": config.n_runs,
+            }
+        )
+    return {"secondary_by_role": secondary, "role_matrix": matrix, "index_role": pd.DataFrame(rows)}
+
+
+def wilson_interval(successes: int, trials: int, z: float = 1.959964) -> tuple[float, float]:
+    """95 % Wilson score interval for a binomial proportion."""
+    if trials < 1:
+        raise ValueError("need at least one trial")
+    p = successes / trials
+    centre = (p + z**2 / (2 * trials)) / (1 + z**2 / trials)
+    half = z * np.sqrt(p * (1 - p) / trials + z**2 / (4 * trials**2)) / (1 + z**2 / trials)
+    return float(centre - half), float(centre + half)
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Experiment 2: spreaders by role")
+    parser.add_argument("--contacts", type=Path, default=DEFAULT_CONTACTS_PATH)
+    parser.add_argument("--results-root", type=Path, default=RESULTS_ROOT)
+    parser.add_argument("--fast", action="store_true", help="few runs, for checks")
+    args = parser.parse_args(argv)
+
+    config = ExperimentConfig.FAST if args.fast else ExperimentConfig.FULL
+    tables = run(load_network(path=args.contacts), config)
+    out = results_dir(NAME, args.results_root)
+    for name, table in tables.items():
+        table.to_csv(out / f"{name}.csv", index=False, float_format="%.6g")
+    for name, table in tables.items():
+        print(f"\n{name}\n{table.round(4).to_string(index=False)}")
+    print(f"\ntables: {out}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
