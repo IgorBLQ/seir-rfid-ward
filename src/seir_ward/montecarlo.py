@@ -14,6 +14,7 @@ from dataclasses import dataclass
 
 import numpy as np
 import pandas as pd
+from numpy.typing import NDArray
 
 from seir_ward.network import TemporalNetwork
 from seir_ward.network_seir import (
@@ -89,6 +90,25 @@ def run_monte_carlo(
         return [_run_one(run) for run in runs]
     with ProcessPoolExecutor(max_workers=workers) as executor:
         return list(executor.map(_run_one, runs, chunksize=max(1, n_runs // (4 * workers))))
+
+
+def stack_compartment(
+    results: Sequence[NetworkSEIRResult], compartment: str
+) -> NDArray[np.float64]:
+    """Counts of one compartment (``"s"``, ``"e"``, ``"i"`` or ``"r"``) for every run.
+
+    Returns an array of shape ``(runs, times)`` on the grid of the longest run. Runs that end
+    earlier keep their last value, since nothing changes once the epidemic is over.
+    """
+    if not results:
+        raise ValueError("no results to stack")
+    length = max(len(result.times) for result in results)
+    rows = np.empty((len(results), length))
+    for k, result in enumerate(results):
+        values = np.asarray(getattr(result, compartment), dtype=float)
+        rows[k, : len(values)] = values
+        rows[k, len(values) :] = values[-1]
+    return rows
 
 
 def summarise(results: Sequence[NetworkSEIRResult]) -> pd.DataFrame:
