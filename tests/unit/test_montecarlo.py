@@ -21,6 +21,7 @@ from seir_ward.montecarlo import (
     contact_rate_per_day,
     describe,
     run_monte_carlo,
+    stack_compartment,
     summarise,
 )
 from seir_ward.network import TemporalNetwork
@@ -229,3 +230,14 @@ def test_calibrated_params_use_literature_periods() -> None:
 def test_output_folders_are_created(tmp_path: Path) -> None:
     assert results_dir("exp0", root=tmp_path / "results").is_dir()
     assert figures_dir(root=tmp_path / "figures").is_dir()
+
+
+def test_stack_compartment_pads_with_the_last_value() -> None:
+    short = fake_result(4, [(NO_INFECTOR, 0)], [1, 0])
+    long = fake_result(4, [(NO_INFECTOR, 1)], [1, 2, 2, 1])
+
+    stacked = stack_compartment([short, long], "i")
+
+    assert stacked.tolist() == [[1, 0, 0, 0], [1, 2, 2, 1]]
+    with pytest.raises(ValueError, match="no results"):
+        stack_compartment([], "i")
