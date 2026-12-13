@@ -18,6 +18,12 @@ The repository holds the code and the paper (LaTeX, *Scientific Reports* format)
    strategies, and measure how the *contact-detection threshold* of the sensor (the minimum
    contact duration counted as a contact) changes the simulated outbreak.
 
+## Parameters
+
+Every epidemiological parameter (latent period, infectious period, reproduction number) comes
+from the literature. Values, ranges, sources and assumptions are listed in
+[`docs/parameters.md`](docs/parameters.md).
+
 ## Data
 
 The contact data comes from the SocioPatterns collaboration: a geriatric ward of a university
