@@ -13,8 +13,8 @@ or removed (R). Time runs over the 20-second contact windows of a ``TemporalNetw
   ``w`` of cycle ``c`` happens at ``window_times[w] + c * period``.
 
 Latent and infectious durations are exponential with the means of ``NetworkSEIRParams``, the
-same assumption as the ODE model, so both models share the same natural history. The index
-case starts infectious at the beginning of ``start_window``.
+same assumption as the ODE model, so both models share the same natural history. Vaccinated
+people start in R. The index case starts infectious at the beginning of ``start_window``.
 
 Simulation time is measured from the start of ``start_window``; results report it in days.
 """
@@ -61,7 +61,7 @@ class NetworkSEIRResult:
     state at those times. ``events`` has one row per infection: ``time`` (days), ``infector``
     and ``infectee`` (person ids, ``NO_INFECTOR`` for the index case). ``exposed_at``,
     ``infectious_at`` and ``removed_at`` give each person's transition times in days, indexed
-    like ``node_ids`` (``inf`` if never infected).
+    like ``node_ids`` (``inf`` if never infected, ``-inf`` for vaccinated people).
     ``truncated`` is true when ``max_days`` ended the run with people still in E or I.
     """
 
@@ -120,17 +120,22 @@ def simulate(
     rng: np.random.Generator,
     *,
     max_days: float,
+    vaccinated: frozenset[int] = frozenset(),
     start_window: int = 0,
     grid_step_days: float = 1 / 24,
 ) -> NetworkSEIRResult:
     """Run one epidemic started by ``index_case`` (a node index) at ``start_window``.
 
-    ``max_days`` bounds the simulated time.
+    ``vaccinated`` holds node indices that start in R. ``max_days`` bounds the simulated time.
     Results are reproducible for a given state of ``rng``.
     """
     n = network.n_nodes
     if not 0 <= index_case < n:
         raise ValueError(f"index_case must be a node index in [0, {n}), got {index_case}")
+    if index_case in vaccinated:
+        raise ValueError("the index case cannot be vaccinated")
+    if any(not 0 <= v < n for v in vaccinated):
+        raise ValueError("vaccinated people must be node indices")
     if network.n_windows and not 0 <= start_window < network.n_windows:
         raise ValueError(f"start_window must be in [0, {network.n_windows})")
     if max_days <= 0:
@@ -140,6 +145,8 @@ def simulate(
     exposed = [math.inf] * n
     infectious = [math.inf] * n
     removed = [math.inf] * n
+    for person in vaccinated:
+        exposed[person] = infectious[person] = removed[person] = -math.inf
 
     events: list[tuple[float, int, int]] = []
 
