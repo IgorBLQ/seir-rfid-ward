@@ -22,14 +22,18 @@ Acknowledgements, Author contributions, Competing interests and figures with the
 The journal asks LaTeX authors to use the Springer Nature LaTeX template. This repository does
 **not** include that template or any other third-party class or style file: `main.tex` uses the
 standard `article` class and packages shipped with TeX Live (`geometry`, `amsmath`, `graphicx`,
-`booktabs`, `natbib`, `authblk`, `lineno`, `hyperref`). It applies the journal rules that matter
+`booktabs`, `caption`, `natbib`, `authblk`, `lineno`, `hyperref`). It applies the journal rules that matter
 for the manuscript:
 
-- numbered references in square brackets, in order of citation (`unsrtnat` style);
+- numbered references in square brackets, in order of citation, formatted in the Nature style
+  by `naturemag.bst` (part of TeX Live's `nature` package; journal names abbreviated in
+  `references.bib`);
 - line numbers, as the journal recommends for review;
 - no footnotes;
 - figure legends that start with a one-sentence title and stay under 350 words;
-- abstract of at most 200 words and title of at most 20 words.
+- abstract of at most 200 words and title of at most 20 words;
+- corresponding author marked with an asterisk, ethics statement and AI-use statement in
+  Methods, data availability before the references.
 
 Moving to the official template later only requires changing the preamble of `main.tex`; the
 section files stay the same.

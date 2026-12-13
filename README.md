@@ -1,7 +1,7 @@
 # seir-rfid-ward
 
-**From radio signal to outbreak: how RFID contact-detection thresholds shape simulated
-influenza transmission in a hospital ward** (working title)
+**How the contact-detection threshold of RFID sensors shapes simulated influenza transmission
+in a hospital ward**
 
 Final project for the course *Mathematical-Computational Modeling Applied to Epidemiology*.
 The repository holds the code and the paper (LaTeX, *Scientific Reports* format).

@@ -1,12 +1,13 @@
 % Article prepared following the Scientific Reports submission guidelines.
 % Only packages shipped with TeX Live are used; see paper/README.md.
-\documentclass[11pt,a4paper]{article}
+\documentclass[10pt,a4paper]{article}
 
 \usepackage[T1]{fontenc}
-\usepackage[margin=2.5cm]{geometry}
+\usepackage[margin=2cm]{geometry}
 \usepackage{amsmath}
 \usepackage{graphicx}
 \usepackage{booktabs}
+\usepackage[font=small,labelfont=bf,skip=4pt]{caption}
 \usepackage[numbers,square,sort&compress]{natbib}
 \usepackage{authblk}
 \usepackage{lineno}
@@ -14,12 +15,15 @@
 
 \graphicspath{{figures/}}
 \linenumbers
+\setlength{\bibsep}{1pt}
+\renewcommand{\bibfont}{\small}
 
-\title{From radio signal to outbreak: how RFID contact-detection thresholds shape simulated
-influenza transmission in a hospital ward}
-\author[1,*]{Igor Barros}
-\affil[1]{Affiliation to be completed}
-\affil[*]{Corresponding author}
+\title{How the contact-detection threshold of RFID sensors shapes simulated influenza
+transmission in a hospital ward}
+\author[1,*]{Igor Barros Lins de Queiroz}
+\affil[1]{Departamento de Estat\'istica e Inform\'atica -- Bacharelado em Sistemas de
+Informa\c{c}\~ao, Universidade Federal Rural de Pernambuco -- UFRPE -- Recife -- PE -- Brasil}
+\affil[*]{Corresponding author: igor.queiroz@ufrpe.br}
 \date{}
 
 \begin{document}
@@ -48,7 +52,7 @@ influenza transmission in a hospital ward}
 \section*{Code availability}
 \input{sections/code-availability}
 
-\bibliographystyle{unsrtnat}
+\bibliographystyle{naturemag}
 \bibliography{references}
 
 \section*{Acknowledgements}
@@ -57,11 +61,8 @@ influenza transmission in a hospital ward}
 \section*{Author contributions}
 \input{sections/author-contributions}
 
-\section*{Competing interests}
-\input{sections/competing-interests}
+\section*{Additional information}
+\textbf{Competing interests:} \input{sections/competing-interests}
 
-\clearpage
-\section*{Figures}
-\input{sections/figures}
 
 \end{document}
