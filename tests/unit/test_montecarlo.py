@@ -261,3 +261,10 @@ def test_bootstrap_mean_brackets_the_mean() -> None:
     low, high = bootstrap_mean(values, 500, np.random.default_rng(0))
 
     assert low <= values.mean() <= high
+
+
+def test_wilson_interval_stays_within_zero_and_one() -> None:
+    for successes, trials in ((0, 1000), (1000, 1000), (0, 3)):
+        low, high = wilson_interval(successes, trials)
+        assert 0.0 <= low <= high <= 1.0
+    assert wilson_interval(0, 1000)[0] == 0.0
