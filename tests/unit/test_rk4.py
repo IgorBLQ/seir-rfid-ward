@@ -1,6 +1,7 @@
 """Tests for the hand-written Runge-Kutta integrator in seir_ward.rk4."""
 
 import math
+from itertools import pairwise
 
 import numpy as np
 import pytest
@@ -92,3 +93,27 @@ def test_invalid_input_raises(
 ) -> None:
     with pytest.raises(ValueError, match=message):
         integrate(decay, y0, t0, t1, h)  # type: ignore[arg-type]
+
+
+def error_at_end(h: float) -> float:
+    """Error of the oscillator position at t = 4 for step h."""
+    _, states = integrate(oscillator, [1.0, 0.0], 0.0, 4.0, h)
+    return abs(float(states[-1, 0]) - math.cos(4.0))
+
+
+STEPS = [0.2, 0.1, 0.05, 0.025]
+
+
+def test_error_shrinks_sixteen_times_when_step_halves() -> None:
+    errors = [error_at_end(h) for h in STEPS]
+
+    orders = [math.log2(coarse / fine) for coarse, fine in pairwise(errors)]
+    for order in orders:
+        assert 3.8 < order < 4.2, orders
+
+
+def test_log_log_slope_is_four() -> None:
+    errors = [error_at_end(h) for h in STEPS]
+
+    slope = np.polyfit(np.log(STEPS), np.log(errors), 1)[0]
+    assert slope == pytest.approx(4.0, abs=0.1)
