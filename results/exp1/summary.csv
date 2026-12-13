@@ -1,0 +1,11 @@
+measure,model,subset,mean,median,q2.5,q97.5,n_runs
+final_size,ode,deterministic,0.433551,0.433551,0.433551,0.433551,1
+peak_prevalence,ode,deterministic,0.0300911,0.0300911,0.0300911,0.0300911,1
+peak_time,ode,deterministic,40.9,40.9,40.9,40.9,1
+final_size,network,all,0.11624,0.0133333,0.0133333,0.52,1000
+peak_prevalence,network,all,0.0478,0.0133333,0.0133333,0.2,1000
+peak_time,network,all,4.50525,0,0,25.4729,1000
+final_size,network,large,0.384848,0.4,0.133333,0.592333,264
+peak_prevalence,network,large,0.133586,0.133333,0.0533333,0.226667,264
+peak_time,network,large,15.0262,13.8333,4.31562,32.8896,264
+large_outbreak_probability,network,all,0.264,,,,1000

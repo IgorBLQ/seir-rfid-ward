@@ -14,8 +14,9 @@ import numpy as np
 from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 from matplotlib.typing import RcKeyType
-from numpy.typing import ArrayLike, NDArray
+from numpy.typing import ArrayLike
 
+from seir_ward.montecarlo import stack_compartment
 from seir_ward.network_seir import NetworkSEIRResult
 
 # Okabe-Ito colour-blind-safe palette; each role keeps its colour in every figure.
@@ -92,17 +93,6 @@ def plot_duration_ccdf(ax: Axes, durations: ArrayLike, thresholds: Sequence[int]
         )
 
 
-def _stack(results: Sequence[NetworkSEIRResult], compartment: str) -> NDArray[np.float64]:
-    """Counts of one compartment for every run, padded with each run's last value."""
-    length = max(len(result.times) for result in results)
-    rows = np.empty((len(results), length))
-    for k, result in enumerate(results):
-        values = np.asarray(getattr(result, compartment), dtype=float)
-        rows[k, : len(values)] = values
-        rows[k, len(values) :] = values[-1]
-    return rows
-
-
 def plot_epidemic_band(
     ax: Axes,
     results: Sequence[NetworkSEIRResult],
@@ -125,7 +115,7 @@ def plot_epidemic_band(
         if len(result.times) > 1 and not np.allclose(np.diff(result.times[:2]), step):
             raise ValueError("all runs must use the same time step")
 
-    values = _stack(results, compartment)
+    values = stack_compartment(results, compartment)
     if as_fraction:
         values = values / results[0].n
     low, median, high = np.quantile(values, [0.025, 0.5, 0.975], axis=0)
