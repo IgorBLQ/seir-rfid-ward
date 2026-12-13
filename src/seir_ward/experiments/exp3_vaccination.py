@@ -19,17 +19,33 @@ runs, so the result averages over many choices of people.
 Run with ``uv run python -m seir_ward.experiments.exp3_vaccination``.
 """
 
+import argparse
+import sys
 from collections.abc import Callable
+from pathlib import Path
 
 import numpy as np
+import pandas as pd
 from numpy.typing import NDArray
 
+from seir_ward.data import DEFAULT_CONTACTS_PATH
+from seir_ward.experiments.common import (
+    RESULTS_ROOT,
+    ExperimentConfig,
+    calibrated_params,
+    load_network,
+    results_dir,
+)
+from seir_ward.montecarlo import run_monte_carlo, summarise, wilson_interval
 from seir_ward.network import TemporalNetwork
 from seir_ward.plotting import ROLE_COLORS
 
 NAME = "exp3"
 DOSES = (0, 5, 10, 15, 20)
 STAFF_ROLES = ("NUR", "MED", "ADM")
+N_SETS = 20
+"""Number of groups of runs; each group draws its own set of vaccinated people."""
+N_BOOTSTRAP = 2000
 
 Strategy = Callable[[TemporalNetwork, int, np.random.Generator], frozenset[int]]
 STRATEGY_COLORS = {
@@ -98,3 +114,90 @@ STRATEGIES: dict[str, Strategy] = {
     "degree": choose_degree,
     "strength": choose_strength,
 }
+
+
+def bootstrap_mean(
+    values: NDArray[np.float64], n_bootstrap: int, rng: np.random.Generator
+) -> tuple[float, float]:
+    """95 % bootstrap interval of the mean."""
+    picks = rng.integers(0, len(values), size=(n_bootstrap, len(values)))
+    low, high = np.quantile(values[picks].mean(axis=1), [0.025, 0.975])
+    return float(low), float(high)
+
+
+def run(network: TemporalNetwork, config: ExperimentConfig) -> dict[str, pd.DataFrame]:
+    """Final size and large outbreaks for every strategy and number of doses.
+
+    The runs are split into groups; each group draws its own vaccinated set and uses the same
+    Monte Carlo seed for every strategy, so strategies are compared on the same random numbers.
+    """
+    params = calibrated_params(network)
+    doses = [k for k in DOSES if k < network.n_nodes]
+    n_sets = min(N_SETS, config.n_runs)
+    runs_per_set = config.n_runs // n_sets
+    rng = np.random.default_rng(config.seed)
+    rows = []
+    for k in doses:
+        for strategy_index, (name, choose) in enumerate(STRATEGIES.items()):
+            if k == 0 and strategy_index > 0:
+                continue  # no doses: every strategy is the same reference
+            final_sizes: list[float] = []
+            large = 0
+            for group in range(n_sets):
+                choice_rng = np.random.default_rng([config.seed, strategy_index, k, group])
+                vaccinated = choose(network, k, choice_rng)
+                results = run_monte_carlo(
+                    network,
+                    params,
+                    runs_per_set,
+                    config.seed * N_SETS + group,
+                    max_days=config.max_days,
+                    vaccinated=vaccinated,
+                    workers=config.workers,
+                )
+                table = summarise(results)
+                final_sizes.extend(table["final_size"].tolist())
+                large += int(table["large_outbreak"].sum())
+            sizes = np.array(final_sizes)
+            low, high = bootstrap_mean(sizes, N_BOOTSTRAP, rng)
+            large_low, large_high = wilson_interval(large, len(sizes))
+            rows.append(
+                {
+                    "strategy": "none" if k == 0 else name,
+                    "doses": k,
+                    "final_size_mean": float(sizes.mean()),
+                    "final_size_q2.5": low,
+                    "final_size_q97.5": high,
+                    "large_outbreak_probability": large / len(sizes),
+                    "large_q2.5": large_low,
+                    "large_q97.5": large_high,
+                    "n_runs": len(sizes),
+                }
+            )
+    table = pd.DataFrame(rows)
+    reference = table.loc[table["doses"] == 0].iloc[0]
+    for column in ("final_size_mean", "large_outbreak_probability"):
+        base = reference[column]
+        reduction = 1 - table[column] / base if base > 0 else np.nan
+        table[column.replace("_mean", "") + "_reduction"] = reduction
+    return {"vaccination": table}
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Experiment 3: vaccination strategies")
+    parser.add_argument("--contacts", type=Path, default=DEFAULT_CONTACTS_PATH)
+    parser.add_argument("--results-root", type=Path, default=RESULTS_ROOT)
+    parser.add_argument("--fast", action="store_true", help="few runs, for checks")
+    args = parser.parse_args(argv)
+
+    config = ExperimentConfig.FAST if args.fast else ExperimentConfig.FULL
+    table = run(load_network(path=args.contacts), config)["vaccination"]
+    out = results_dir(NAME, args.results_root)
+    table.to_csv(out / "vaccination.csv", index=False, float_format="%.6g")
+    print(table.round(4).to_string(index=False))
+    print(f"table: {out}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
