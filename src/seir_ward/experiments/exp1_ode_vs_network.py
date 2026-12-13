@@ -239,6 +239,7 @@ def _plot_curves(ax: Axes, curves: pd.DataFrame) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Run experiment 1 from the command line and write its tables and figure."""
     parser = argparse.ArgumentParser(description="Experiment 1: ODE versus network")
     parser.add_argument("--contacts", type=Path, default=DEFAULT_CONTACTS_PATH)
     parser.add_argument("--results-root", type=Path, default=RESULTS_ROOT)

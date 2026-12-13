@@ -1,0 +1,52 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below, together with the data source."
+title: "seir-rfid-ward: how the contact-detection threshold of RFID sensors shapes simulated influenza transmission in a hospital ward"
+abstract: >-
+  SEIR influenza models (an ODE solved with a hand-written fourth-order Runge-Kutta scheme and a
+  stochastic model on a temporal contact network) applied to the SocioPatterns hospital-ward
+  RFID data, with experiments on the contact-detection threshold, spreaders by role,
+  vaccination strategies and parameter sensitivity.
+type: software
+authors:
+  - family-names: "Lins de Queiroz"
+    given-names: "Igor Barros"
+    affiliation: "Universidade Federal Rural de Pernambuco"
+version: 1.0.0
+date-released: "2026-12-13"
+license: MIT
+repository-code: "https://github.com/IgorBLQ/seir-rfid-ward"
+keywords:
+  - epidemiology
+  - SEIR
+  - influenza
+  - RFID
+  - temporal networks
+  - Runge-Kutta
+references:
+  - type: article
+    title: "Estimating potential infection transmission routes in hospital wards using wearable proximity sensors"
+    authors:
+      - family-names: "Vanhems"
+        given-names: "Philippe"
+      - family-names: "Barrat"
+        given-names: "Alain"
+      - family-names: "Cattuto"
+        given-names: "Ciro"
+      - family-names: "Pinton"
+        given-names: "Jean-François"
+      - family-names: "Khanafer"
+        given-names: "Nagham"
+      - family-names: "Régis"
+        given-names: "Corinne"
+      - family-names: "Kim"
+        given-names: "Byeul-a"
+      - family-names: "Comte"
+        given-names: "Brigitte"
+      - family-names: "Voirin"
+        given-names: "Nicolas"
+    journal: "PLoS ONE"
+    volume: 8
+    issue: 9
+    start: e73970
+    year: 2013
+    doi: "10.1371/journal.pone.0073970"

@@ -60,6 +60,7 @@ def run_pipeline(
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Run every step of the pipeline from the command line; return 0 on success."""
     parser = argparse.ArgumentParser(description="Run every experiment")
     parser.add_argument("--contacts", type=Path, default=DEFAULT_CONTACTS_PATH)
     parser.add_argument("--results-root", type=Path, default=RESULTS_ROOT)

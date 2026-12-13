@@ -59,6 +59,7 @@ def plot(contacts: pd.DataFrame, path: Path) -> Path:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Describe the contact network from the command line: statistics and figure."""
     parser = argparse.ArgumentParser(description="Description of the contact network")
     parser.add_argument("--contacts", type=Path, default=DEFAULT_CONTACTS_PATH)
     parser.add_argument("--results-root", type=Path, default=RESULTS_ROOT)
