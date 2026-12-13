@@ -110,3 +110,27 @@ that window to the median incubation period of influenza~A\cite{lessler2009}. Th
 period is the mean duration of viral shedding with its 95\% confidence
 interval\cite{carrat2008}, and $R_0$ is the median for seasonal influenza with its interquartile
 range\cite{biggerstaff2014}.
+
+\subsection*{Experiments and statistics}
+
+Every network scenario uses 1000 runs. Runs draw their random numbers from independent child
+streams of fixed seeds (base seed 20101206), so every result is reproducible and does not
+depend on the number of processes. A run is a
+\emph{large outbreak} when more than 10\% of the ward is ever infected. We measured the
+effective reproduction number in two ways from the recorded chains of infection: $R_\text{index}$,
+the number of people infected by the index case, averaged over runs; and $R_\text{gen1}$, the
+secondary cases of the people infected by the index case divided by their number, pooled over
+runs. Means come with 95\% intervals from 2000 bootstrap resamples of whole runs, and
+proportions with 95\% Wilson intervals.
+
+\emph{Experiment 1} compared the ODE with the network model. \emph{Experiment 2} counted
+secondary cases by the role of the infector, built the matrix of infections between roles, and
+repeated the runs with the index case drawn from one role at a time. \emph{Experiment 3}
+compared four ways of giving the same number of doses (5 to 20): nurses at random, people at
+random, people with the most distinct contacts, and people with the longest total contact time,
+assuming perfect protection; each scenario is split into 20 groups of 50 runs, each with its
+own draw of vaccinated people and the same seeds for every strategy. \emph{Experiment 4} ran the
+model on each threshold network with $p$ calibrated once on the full network and kept fixed,
+to ask what a stricter sensor would hide. \emph{Experiment 5} varied one parameter at a time
+across its range (41 points for the ODE; 5 points for the network, with $p$ recalibrated).
+The code, tests and every result are available in the repository (see Code availability).
