@@ -5,6 +5,8 @@ from itertools import pairwise
 
 import numpy as np
 import pytest
+from hypothesis import given, settings
+from hypothesis import strategies as st
 
 from seir_ward.rk4 import FloatArray, integrate, rk4_step
 
@@ -137,3 +139,19 @@ def test_logistic_matches_reference_solver() -> None:
 
     assert reference.success
     assert np.max(np.abs(states[:, 0] - reference.y[0])) < 1e-6
+
+
+@settings(max_examples=50, deadline=None)
+@given(
+    rate=st.floats(min_value=-2.0, max_value=2.0),
+    y0=st.floats(min_value=-10.0, max_value=10.0),
+    t1=st.floats(min_value=0.0, max_value=3.0),
+)
+def test_linear_ode_property(rate: float, y0: float, t1: float) -> None:
+    def linear(t: float, y: FloatArray) -> FloatArray:
+        return rate * y
+
+    _, states = integrate(linear, y0, 0.0, t1, 0.01)
+
+    exact = y0 * math.exp(rate * t1)
+    assert abs(states[-1, 0] - exact) <= 1e-6 * abs(exact) + 1e-12
