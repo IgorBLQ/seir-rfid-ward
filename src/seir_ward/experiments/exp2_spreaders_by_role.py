@@ -26,7 +26,7 @@ from seir_ward.experiments.common import (
     load_network,
     results_dir,
 )
-from seir_ward.montecarlo import describe, run_monte_carlo, summarise
+from seir_ward.montecarlo import describe, run_monte_carlo, summarise, wilson_interval
 from seir_ward.network import TemporalNetwork
 from seir_ward.network_seir import NO_INFECTOR
 from seir_ward.plotting import ROLE_COLORS, paper_figure, save_figure, use_paper_style
@@ -169,16 +169,6 @@ def run(network: TemporalNetwork, config: ExperimentConfig) -> dict[str, pd.Data
             }
         )
     return {"secondary_by_role": secondary, "role_matrix": matrix, "index_role": pd.DataFrame(rows)}
-
-
-def wilson_interval(successes: int, trials: int, z: float = 1.959964) -> tuple[float, float]:
-    """95 % Wilson score interval for a binomial proportion."""
-    if trials < 1:
-        raise ValueError("need at least one trial")
-    p = successes / trials
-    centre = (p + z**2 / (2 * trials)) / (1 + z**2 / trials)
-    half = z * np.sqrt(p * (1 - p) / trials + z**2 / (4 * trials**2)) / (1 + z**2 / trials)
-    return float(centre - half), float(centre + half)
 
 
 def plot_role_matrix(matrix: pd.DataFrame, path: Path) -> Path:

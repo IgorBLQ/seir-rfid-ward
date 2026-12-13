@@ -74,16 +74,6 @@ def test_role_matrix_rows_sum_to_secondary_cases() -> None:
     assert matrix.loc["NUR"].sum() == pytest.approx(1.0)
 
 
-def test_wilson_interval() -> None:
-    low, high = exp2.wilson_interval(50, 100)
-
-    assert low == pytest.approx(0.4038, abs=1e-4)
-    assert high == pytest.approx(0.5962, abs=1e-4)
-    assert exp2.wilson_interval(0, 10)[0] == pytest.approx(0.0, abs=1e-12)
-    with pytest.raises(ValueError, match="trial"):
-        exp2.wilson_interval(0, 0)
-
-
 def test_role_restricted_index_cases_have_the_role() -> None:
     network = load_network(path=MINI_CONTACTS)
     nurses = [k for k, role in enumerate(network.roles) if role == "NUR"]
