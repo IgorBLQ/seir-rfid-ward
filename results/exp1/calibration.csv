@@ -1,0 +1,9 @@
+quantity,value
+people,75
+r0,1.28
+latent_days,1
+infectious_days,4.8
+ode_beta_per_day,0.266667
+contact_windows_per_person_per_day,214.966
+beta_window,0.00123974
+mean_secondary_cases_index,1.003
