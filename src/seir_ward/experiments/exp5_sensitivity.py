@@ -25,8 +25,10 @@ from numpy.typing import NDArray
 from seir_ward import parameters
 from seir_ward.data import DEFAULT_CONTACTS_PATH
 from seir_ward.experiments.common import (
+    FIGURES_ROOT,
     RESULTS_ROOT,
     ExperimentConfig,
+    figures_dir,
     load_network,
     results_dir,
 )
@@ -41,6 +43,7 @@ from seir_ward.network import TemporalNetwork
 from seir_ward.network_seir import NetworkSEIRParams
 from seir_ward.ode_seir import SEIRParams, epidemic_summary, simulate_seir
 from seir_ward.parameters import Parameter
+from seir_ward.plotting import NETWORK_COLOR, ODE_COLOR, paper_figure, save_figure, use_paper_style
 
 NAME = "exp5"
 ODE_POINTS = 41
@@ -163,10 +166,92 @@ def run(network: TemporalNetwork, config: ExperimentConfig) -> dict[str, pd.Data
     return {"oat": oat, "ode_map": ode_map(n, config.max_days)}
 
 
+LABELS = {
+    "r0": "$R_0$",
+    "latent_days": "Latent period (days)",
+    "infectious_days": "Infectious period (days)",
+}
+
+
+def plot_oat(oat: pd.DataFrame, path: Path) -> Path:
+    """Final size against each parameter: ODE line and network means with 95 % intervals."""
+    use_paper_style()
+    figure = paper_figure(columns=2, height_in=2.2)
+    figure.set_layout_engine("constrained")
+    axes = figure.subplots(1, 3, sharey=True)
+    for ax, (key, parameter), letter in zip(axes, SWEPT.items(), "abc", strict=True):
+        ode = oat.query("model == 'ode' and parameter == @key")
+        net = oat.query("model == 'network' and parameter == @key")
+        ax.plot(ode["value"], ode["final_size"], color=ODE_COLOR, label="ODE")
+        ax.errorbar(
+            net["value"],
+            net["final_size"],
+            yerr=[
+                net["final_size"] - net["final_size_q2.5"],
+                net["final_size_q97.5"] - net["final_size"],
+            ],
+            color=NETWORK_COLOR,
+            fmt="o",
+            markersize=3,
+            capsize=2,
+            label="Network (mean)",
+        )
+        ax.axvline(parameter.default, color="grey", linewidth=0.8, linestyle=":")
+        ax.set_xlabel(LABELS[key])
+        ax.set_ylim(bottom=0)
+        ax.set_title(letter, loc="left", fontweight="bold")
+    axes[0].set_ylabel("Final size (share of the ward)")
+    axes[1].legend(loc="center right")
+    return save_figure(figure, path)
+
+
+def plot_ode_map(table: pd.DataFrame, path: Path) -> Path:
+    """Peak prevalence and day of the peak of the ODE over R0 and the infectious period."""
+    use_paper_style()
+    figure = paper_figure(columns=2, height_in=2.4)
+    figure.set_layout_engine("constrained")
+    axes = figure.subplots(1, 2)
+    r0 = np.sort(table["r0"].unique())
+    infectious = np.sort(table["infectious_days"].unique())
+    for ax, column, label, letter in (
+        (axes[0], "peak_prevalence", "Peak prevalence (share of the ward)", "a"),
+        (axes[1], "peak_time", "Day of the peak", "b"),
+    ):
+        values = table.pivot(index="infectious_days", columns="r0", values=column)
+        step_r0, step_infectious = r0[1] - r0[0], infectious[1] - infectious[0]
+        extent = (
+            r0[0] - step_r0 / 2,
+            r0[-1] + step_r0 / 2,
+            infectious[0] - step_infectious / 2,
+            infectious[-1] + step_infectious / 2,
+        )
+        mesh = ax.imshow(
+            values.loc[infectious, r0].to_numpy(),
+            origin="lower",
+            extent=extent,
+            aspect="auto",
+            cmap="viridis",
+            interpolation="nearest",
+        )
+        ax.plot(
+            parameters.R0.default,
+            parameters.INFECTIOUS_PERIOD.default,
+            marker="+",
+            color="white",
+            markersize=8,
+        )
+        figure.colorbar(mesh, ax=ax, label=label)
+        ax.set_xlabel("$R_0$")
+        ax.set_ylabel("Infectious period (days)")
+        ax.set_title(letter, loc="left", fontweight="bold")
+    return save_figure(figure, path)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Experiment 5: parameter sensitivity")
     parser.add_argument("--contacts", type=Path, default=DEFAULT_CONTACTS_PATH)
     parser.add_argument("--results-root", type=Path, default=RESULTS_ROOT)
+    parser.add_argument("--figures-root", type=Path, default=FIGURES_ROOT)
     parser.add_argument("--fast", action="store_true", help="few runs, for checks")
     args = parser.parse_args(argv)
 
@@ -175,9 +260,12 @@ def main(argv: list[str] | None = None) -> int:
     out = results_dir(NAME, args.results_root)
     for name, table in tables.items():
         table.to_csv(out / f"{name}.csv", index=False, float_format="%.6g")
+    figures = figures_dir(args.figures_root)
+    plot_oat(tables["oat"], figures / "exp5_oat.pdf")
+    plot_ode_map(tables["ode_map"], figures / "exp5_ode_map.pdf")
     network_rows = tables["oat"].query("model == 'network'")
     print(network_rows.round(4).to_string(index=False))
-    print(f"tables: {out}")
+    print(f"tables: {out}\nfigures: {figures}")
     return 0
 
 
