@@ -243,6 +243,7 @@ def _bars(ax: Axes, mean: pd.Series, low: pd.Series, high: pd.Series) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Run experiment 2 from the command line and write its tables and figures."""
     parser = argparse.ArgumentParser(description="Experiment 2: spreaders by role")
     parser.add_argument("--contacts", type=Path, default=DEFAULT_CONTACTS_PATH)
     parser.add_argument("--results-root", type=Path, default=RESULTS_ROOT)

@@ -218,6 +218,7 @@ def plot(table: pd.DataFrame, path: Path) -> Path:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Run experiment 4 from the command line and write its table and figure."""
     parser = argparse.ArgumentParser(description="Experiment 4: detection threshold")
     parser.add_argument("--contacts", type=Path, default=DEFAULT_CONTACTS_PATH)
     parser.add_argument("--results-root", type=Path, default=RESULTS_ROOT)

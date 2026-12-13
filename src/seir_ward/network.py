@@ -85,10 +85,12 @@ class TemporalNetwork:
 
     @property
     def n_nodes(self) -> int:
+        """Number of people in the network."""
         return len(self.node_ids)
 
     @property
     def n_windows(self) -> int:
+        """Number of 20-second windows with at least one contact."""
         return len(self.window_times)
 
     @property
