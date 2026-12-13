@@ -11,6 +11,7 @@ from seir_ward.network import (
     DETECTION_THRESHOLDS_S,
     TemporalNetwork,
     contact_episodes,
+    degree_and_windows,
     filter_by_min_duration,
     summary_stats,
 )
@@ -196,3 +197,65 @@ def test_summary_counts_people_without_contacts(contacts: pd.DataFrame) -> None:
     assert stats.degree.to_dict() == {node: (1 if node in (201, 301) else 0) for node in roles}
     assert stats.strength[201] == 120
     assert sum(stats.nodes_per_role.values()) == 8
+
+
+def test_degree_and_windows_match_the_fixture_table(contacts: pd.DataFrame) -> None:
+    network = TemporalNetwork.from_contacts(contacts)
+    degree, windows = degree_and_windows(network)
+
+    by_id = dict(
+        zip(
+            network.node_ids.tolist(),
+            zip(degree.tolist(), windows.tolist(), strict=True),
+            strict=True,
+        )
+    )
+    # Strength in the fixture README is in seconds; windows are 20 s each.
+    assert by_id == {
+        101: (2, 5),
+        102: (3, 6),
+        103: (2, 5),
+        201: (2, 8),
+        301: (1, 6),
+        401: (2, 4),
+        402: (3, 7),
+        403: (1, 1),
+    }
+
+
+def test_to_contacts_round_trips(contacts: pd.DataFrame) -> None:
+    network = TemporalNetwork.from_contacts(contacts)
+
+    rebuilt = network.to_contacts()
+
+    expected = contacts.sort_values(["t", "i", "j"], ignore_index=True)
+    pd.testing.assert_frame_equal(rebuilt, expected, check_dtype=False)
+
+
+@pytest.mark.parametrize("threshold", [40, 60, 120, 300])
+def test_with_min_duration_matches_filtering_the_contacts(
+    contacts: pd.DataFrame, threshold: int
+) -> None:
+    roles = node_roles(contacts)
+    full = TemporalNetwork.from_contacts(contacts, roles)
+    expected = TemporalNetwork.from_contacts(
+        filter_by_min_duration(contacts, threshold), roles, t_start=full.t_start, t_end=full.t_end
+    )
+
+    filtered = full.with_min_duration(threshold)
+
+    for field in ("node_ids", "window_times", "pair_offsets", "pair_i", "pair_j"):
+        np.testing.assert_array_equal(getattr(filtered, field), getattr(expected, field))
+    assert (filtered.roles, filtered.t_start, filtered.t_end) == (
+        full.roles,
+        full.t_start,
+        full.t_end,
+    )
+
+
+def test_with_min_duration_at_the_resolution_is_the_same_network(contacts: pd.DataFrame) -> None:
+    full = TemporalNetwork.from_contacts(contacts)
+
+    assert full.with_min_duration(20) is full
+    with pytest.raises(ValueError, match="positive"):
+        full.with_min_duration(0)

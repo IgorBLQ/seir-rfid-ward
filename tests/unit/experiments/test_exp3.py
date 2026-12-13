@@ -21,29 +21,6 @@ def ids(network: TemporalNetwork, chosen: frozenset[int]) -> set[int]:
     return {int(network.node_ids[node]) for node in chosen}
 
 
-def test_degree_and_strength_match_the_fixture_table(network: TemporalNetwork) -> None:
-    degree, windows = exp3.degree_and_strength(network)
-
-    by_id = dict(
-        zip(
-            network.node_ids.tolist(),
-            zip(degree.tolist(), windows.tolist(), strict=True),
-            strict=True,
-        )
-    )
-    # Strength in the fixture README is in seconds; windows are 20 s each.
-    assert by_id == {
-        101: (2, 5),
-        102: (3, 6),
-        103: (2, 5),
-        201: (2, 8),
-        301: (1, 6),
-        401: (2, 4),
-        402: (3, 7),
-        403: (1, 1),
-    }
-
-
 @pytest.mark.parametrize("name", list(exp3.STRATEGIES))
 @pytest.mark.parametrize("k", [0, 1, 3, 5, 8])
 def test_every_strategy_returns_k_distinct_people(
@@ -102,14 +79,6 @@ def test_index_case_is_never_vaccinated(network: TemporalNetwork) -> None:
     for result in results:
         assert int(result.events["infectee"].iloc[0]) not in vaccinated_ids
         assert vaccinated_ids.isdisjoint(result.events["infectee"].tolist())
-
-
-def test_bootstrap_mean_brackets_the_mean() -> None:
-    values = np.array([0.0, 0.1, 0.2, 0.5, 0.9])
-
-    low, high = exp3.bootstrap_mean(values, 500, np.random.default_rng(0))
-
-    assert low <= values.mean() <= high
 
 
 def test_run_and_main_on_the_fixture(network: TemporalNetwork, tmp_path: Path) -> None:

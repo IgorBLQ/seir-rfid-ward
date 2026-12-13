@@ -148,6 +148,35 @@ class TemporalNetwork:
             t_end=int(t_end),
         )
 
+    def to_contacts(self) -> pd.DataFrame:
+        """The contact windows as a table with the columns of the data file."""
+        counts = np.diff(self.pair_offsets)
+        ids = self.node_ids
+        roles = np.array(self.roles, dtype=object)
+        return pd.DataFrame(
+            {
+                "t": np.repeat(self.window_times, counts),
+                "i": ids[self.pair_i],
+                "j": ids[self.pair_j],
+                "role_i": roles[self.pair_i],
+                "role_j": roles[self.pair_j],
+            }
+        )
+
+    def with_min_duration(self, min_duration_s: int) -> "TemporalNetwork":
+        """The same ward keeping only contact episodes of at least ``min_duration_s`` seconds.
+
+        Population and recording period stay those of this network, so people who lose every
+        contact remain in the ward and the replay period does not change.
+        """
+        if min_duration_s <= 0:
+            raise ValueError(f"threshold must be positive, got {min_duration_s}")
+        if min_duration_s <= RESOLUTION_S:
+            return self
+        kept = filter_by_min_duration(self.to_contacts(), min_duration_s)
+        roles = dict(zip(self.node_ids.tolist(), self.roles, strict=True))
+        return TemporalNetwork.from_contacts(kept, roles, t_start=self.t_start, t_end=self.t_end)
+
 
 @dataclass(frozen=True)
 class NetworkSummary:
@@ -191,3 +220,14 @@ def summary_stats(contacts: pd.DataFrame, roles: dict[int, str] | None = None) -
         degree=degree.rename("degree"),
         strength=strength.rename("strength"),
     )
+
+
+def degree_and_windows(
+    network: TemporalNetwork,
+) -> tuple[NDArray[np.int64], NDArray[np.int64]]:
+    """Distinct partners and contact windows of every person of ``network``, in node order."""
+    n = network.n_nodes
+    pairs = np.unique(np.column_stack([network.pair_i, network.pair_j]), axis=0)
+    degree = np.bincount(pairs.ravel(), minlength=n).astype(np.int64)
+    windows = np.bincount(network.pair_i, minlength=n) + np.bincount(network.pair_j, minlength=n)
+    return degree, windows.astype(np.int64)

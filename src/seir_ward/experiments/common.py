@@ -14,7 +14,7 @@ from typing import ClassVar
 from seir_ward import parameters
 from seir_ward.data import DEFAULT_CONTACTS_PATH, RESOLUTION_S, load_contacts, node_roles
 from seir_ward.montecarlo import calibrate_beta_window
-from seir_ward.network import DETECTION_THRESHOLDS_S, TemporalNetwork, filter_by_min_duration
+from seir_ward.network import DETECTION_THRESHOLDS_S, TemporalNetwork
 from seir_ward.network_seir import NetworkSEIRParams
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -67,12 +67,8 @@ def load_network(
     people who lose every contact stay in the ward and the replay period does not change.
     """
     contacts = load_contacts(path)
-    roles = node_roles(contacts)
-    full = TemporalNetwork.from_contacts(contacts, roles)
-    if min_duration_s <= RESOLUTION_S:
-        return full
-    filtered = filter_by_min_duration(contacts, min_duration_s)
-    return TemporalNetwork.from_contacts(filtered, roles, t_start=full.t_start, t_end=full.t_end)
+    full = TemporalNetwork.from_contacts(contacts, node_roles(contacts))
+    return full.with_min_duration(min_duration_s)
 
 
 def calibrated_params(network: TemporalNetwork) -> NetworkSEIRParams:
