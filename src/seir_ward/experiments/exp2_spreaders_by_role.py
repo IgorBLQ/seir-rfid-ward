@@ -14,18 +14,22 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from matplotlib.axes import Axes
 
 from seir_ward.data import DEFAULT_CONTACTS_PATH
 from seir_ward.experiments.common import (
+    FIGURES_ROOT,
     RESULTS_ROOT,
     ExperimentConfig,
     calibrated_params,
+    figures_dir,
     load_network,
     results_dir,
 )
 from seir_ward.montecarlo import describe, run_monte_carlo, summarise
 from seir_ward.network import TemporalNetwork
 from seir_ward.network_seir import NO_INFECTOR
+from seir_ward.plotting import ROLE_COLORS, paper_figure, save_figure, use_paper_style
 
 NAME = "exp2"
 ROLE_ORDER = ("NUR", "MED", "ADM", "PAT")
@@ -177,10 +181,82 @@ def wilson_interval(successes: int, trials: int, z: float = 1.959964) -> tuple[f
     return float(centre - half), float(centre + half)
 
 
+def plot_role_matrix(matrix: pd.DataFrame, path: Path) -> Path:
+    """Heatmap of the role-to-role matrix with the value in each cell."""
+    use_paper_style()
+    figure = paper_figure(columns=1, height_in=2.6)
+    ax = figure.add_subplot()
+    values = matrix.set_index("infector_role")[list(ROLE_ORDER)].to_numpy(dtype=float)
+    image = ax.imshow(np.nan_to_num(values), cmap="Blues", vmin=0)
+    top = np.nanmax(values) if np.isfinite(values).any() else 0.0
+    for (row, column), value in np.ndenumerate(values):
+        text = "\N{EN DASH}" if np.isnan(value) else f"{value:.2f}"
+        dark = np.isfinite(value) and top > 0 and value > 0.6 * top
+        ax.text(
+            column,
+            row,
+            text,
+            ha="center",
+            va="center",
+            fontsize=7,
+            color="white" if dark else "black",
+        )
+    ax.set_xticks(range(len(ROLE_ORDER)), ROLE_ORDER)
+    ax.set_yticks(range(len(ROLE_ORDER)), ROLE_ORDER)
+    ax.set_xlabel("Role of the person infected")
+    ax.set_ylabel("Role of the infector")
+    ax.spines[:].set_visible(False)
+    figure.colorbar(image, ax=ax, label="Infections per infected person")
+    return save_figure(figure, path)
+
+
+def plot_index_role(tables: dict[str, pd.DataFrame], path: Path) -> Path:
+    """a: secondary cases per infected person by role; b: large outbreaks by index-case role."""
+    use_paper_style()
+    figure = paper_figure(columns=2, height_in=2.2)
+    left, right = figure.subplots(1, 2)
+
+    secondary = tables["secondary_by_role"].set_index("role").reindex(list(ROLE_ORDER))
+    _bars(left, secondary["mean"], secondary["q2.5"], secondary["q97.5"])
+    left.set_ylabel("Secondary cases per case")
+
+    index = tables["index_role"].set_index("index_role").reindex(list(ROLE_ORDER))
+    _bars(right, index["large_outbreak_probability"], index["large_q2.5"], index["large_q97.5"])
+    right.set_ylabel("Probability of a large outbreak")
+    right.set_xlabel("Role of the index case")
+    left.set_xlabel("Role of the infector")
+    for ax, letter in ((left, "a"), (right, "b")):
+        ax.set_title(letter, loc="left", fontweight="bold")
+    return save_figure(figure, path)
+
+
+def _bars(ax: Axes, mean: pd.Series, low: pd.Series, high: pd.Series) -> None:
+    positions = np.arange(len(ROLE_ORDER))
+    heights = mean.fillna(0).to_numpy(dtype=float)
+    errors = np.vstack(
+        [
+            heights - low.fillna(0).to_numpy(dtype=float),
+            high.fillna(0).to_numpy(dtype=float) - heights,
+        ]
+    )
+    ax.bar(positions, heights, color=[ROLE_COLORS[role] for role in ROLE_ORDER])
+    ax.errorbar(
+        positions,
+        heights,
+        yerr=np.clip(errors, 0, None),
+        fmt="none",
+        color="black",
+        capsize=2,
+        linewidth=0.8,
+    )
+    ax.set_xticks(positions, ROLE_ORDER)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Experiment 2: spreaders by role")
     parser.add_argument("--contacts", type=Path, default=DEFAULT_CONTACTS_PATH)
     parser.add_argument("--results-root", type=Path, default=RESULTS_ROOT)
+    parser.add_argument("--figures-root", type=Path, default=FIGURES_ROOT)
     parser.add_argument("--fast", action="store_true", help="few runs, for checks")
     args = parser.parse_args(argv)
 
@@ -189,9 +265,12 @@ def main(argv: list[str] | None = None) -> int:
     out = results_dir(NAME, args.results_root)
     for name, table in tables.items():
         table.to_csv(out / f"{name}.csv", index=False, float_format="%.6g")
+    figures = figures_dir(args.figures_root)
+    plot_role_matrix(tables["role_matrix"], figures / "exp2_role_matrix.pdf")
+    plot_index_role(tables, figures / "exp2_index_role.pdf")
     for name, table in tables.items():
         print(f"\n{name}\n{table.round(4).to_string(index=False)}")
-    print(f"\ntables: {out}")
+    print(f"\ntables: {out}\nfigures: {figures}")
     return 0
 
 
