@@ -1,2 +1,29 @@
-% Issue #18: background, the question and how this work answers it.
-Introduction to be written.
+Influenza spreads inside hospitals. In a prospective study over three seasons in a Lyon
+hospital, patients exposed to a contagious health care worker had a 5.5 times higher risk of
+hospital-acquired influenza-like illness than unexposed patients, and those exposed to a
+contagious patient an 18 times higher risk\cite{vanhems2011}. Preventing such transmission
+requires knowing who meets whom in a ward, how often and for how long.
+
+Wearable proximity sensors now record these contacts directly. Badges developed by the
+SocioPatterns collaboration exchange low-power radio packets and register face-to-face
+proximity at 20-second resolution\cite{cattuto2010}, and have been deployed in a geriatric
+ward\cite{vanhems2013}. Simulations of an SEIR model on such data showed that the timing and
+duration of contacts matter: a network that keeps only who met whom fails to reproduce the size
+of the simulated epidemic\cite{stehle2011}. In a long-term care facility, transmission of
+\emph{Staphylococcus aureus} was consistent with the contacts recorded by electronic
+devices\cite{obadia2015}, which supports using them to model hospital-acquired infections.
+
+A sensor, however, does not measure contacts: it measures radio packets, and an engineering
+choice turns them into contacts. The radio power, the range and the minimum duration counted
+all decide which encounters enter the data. Replacing face-to-face contacts with coarser
+co-presence data changes which people appear most central and the performance of containment
+strategies in simulations\cite{genois2018}. How much a simulated outbreak depends on the
+detection settings of the sensor itself has received less attention.
+
+Here we ask how the minimum duration that the sensor counts as a contact shapes simulated
+influenza transmission in a hospital ward. We built a reproducible pipeline that loads the
+SocioPatterns ward data, filters contacts by duration, and runs both a homogeneous-mixing SEIR
+model, solved with a hand-written fourth-order Runge--Kutta scheme, and a stochastic SEIR model
+on the real temporal network, with parameters taken from the literature. With it we compare the
+two models, measure who spreads infection by professional role, compare vaccination strategies,
+and quantify the effect of the detection threshold and of the epidemiological parameters.
